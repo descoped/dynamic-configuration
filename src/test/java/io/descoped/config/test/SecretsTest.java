@@ -1,6 +1,7 @@
-package io.descoped.config;
+package io.descoped.config.test;
 
-import io.descoped.config.internal.Secrets;
+import io.descoped.config.DynamicConfiguration;
+
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -18,10 +19,12 @@ class SecretsTest {
     void recognisesSecretKeyNames() {
         for (String key : new String[]{"db.password", "DB_PASSWD", "oauth.client-secret", "github.token",
                 "aws.credentials", "tls.private-key", "service.apiKey", "x.api_key"}) {
-            assertTrue(Secrets.looksSecret(key), key);
+            String described = DynamicConfiguration.builder().value(key, "v4lue").build().describe();
+            assertTrue(described.contains(key + " = ****"), described);
         }
         for (String key : new String[]{"server.port", "password.policy.min-length", "tokenizer.enabled.x"}) {
-            assertFalse(Secrets.looksSecret(key), key);
+            String described = DynamicConfiguration.builder().value(key, "v4lue").build().describe();
+            assertTrue(described.contains(key + " = v4lue"), described);
         }
     }
 
@@ -46,7 +49,7 @@ class SecretsTest {
         String marker = "Never-Logged-" + System.nanoTime();
         DynamicConfiguration.builder()
                 .values(Map.of("db.password", marker, "plain", marker))
-                .environmentProvider(() -> Map.of("PLAIN", marker))
+                .withEnvironment(Map.of("PLAIN", marker))
                 .environment()
                 .classpath("application.properties")
                 .build()

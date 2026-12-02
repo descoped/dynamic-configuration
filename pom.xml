@@ -22,9 +22,6 @@
         <!-- Not ${java.version}: that is also the JVM's system property (17.0.21...), which IntelliJ resolves instead
              and then falls back to Java 8. -->
         <maven.compiler.release>17</maven.compiler.release>
-        <!-- Extra JVM options for the tests: empty, set by the profile intellij; JaCoCo (-P coverage) puts its agent in
-             front. -->
-        <argLine></argLine>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <!-- Reproducible builds: the timestamp in every jar entry and in the manifest. maven-release-plugin sets it to
@@ -133,22 +130,6 @@
     </dependencies>
 
     <profiles>
-        <!-- Active only in IntelliJ's Maven import (it sets idea.version), whose test runs take Surefire's argLine.
-             Tests run inside the module; IntelliJ runs JUnit as named modules, which need to open the module and be
-             read by it, and resolves only required modules, so the optional SnakeYAML is added. Surefire does all
-             three by itself, with JUnit on the class path, where these would only warn. The module name must match
-             module-info.java. -->
-        <profile>
-            <id>intellij</id>
-            <activation>
-                <property>
-                    <name>idea.version</name>
-                </property>
-            </activation>
-            <properties>
-                <argLine>--add-opens io.descoped.dynamic.config/io.descoped.config=org.junit.platform.commons --add-reads io.descoped.dynamic.config=org.junit.jupiter.api --add-modules org.snakeyaml.engine</argLine>
-            </properties>
-        </profile>
         <!-- Releases to Maven Central only: the enforcer stops a SNAPSHOT at validate, then central-publishing-maven-plugin
              uploads the bundle to the Portal and waits until it is validated. Nothing is public until Ove presses Publish
              in the Portal. The defaults publishingServerId `central` (the server in ~/.m2/settings.xml) and waitUntil
@@ -353,7 +334,6 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.6.1</version>
                 <configuration>
-                    <argLine>@{argLine}</argLine>
                     <systemPropertyVariables>
                         <org.slf4j.simpleLogger.defaultLogLevel>debug</org.slf4j.simpleLogger.defaultLogLevel>
                         <org.slf4j.simpleLogger.logFile>${project.build.directory}/test-slf4j.log</org.slf4j.simpleLogger.logFile>

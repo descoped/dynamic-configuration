@@ -78,5 +78,8 @@ hand. `.gitattributes` keeps every text file LF on any OS, so the sources jar is
 `./mvnw artifact:check-buildplan -P central` checks the plugins for known reproducibility issues.
 
 Tests run with slf4j-simple at DEBUG writing to `target/test-slf4j.log`; `SecretsTest` asserts no value reaches it.
-The environment and system properties are injected in tests through the builder's package-private
-`environmentProvider` / `systemPropertiesProvider`.
+The tests are a module of their own, `open module io.descoped.dynamic.config.test` (`src/test/java/module-info.java`),
+in package `io.descoped.config.test`, and use only the public API, as an application does: no POM flags or profiles,
+and they pass in IntelliJ as well as in Maven. It also `requires` SnakeYAML and slf4j-simple, because an IDE puts on
+the module path only what the test module reaches. Never put tests in `io.descoped.config` (a split package). The
+environment and system properties are injected with `withEnvironment(..)` and `withSystemProperties(..)`.

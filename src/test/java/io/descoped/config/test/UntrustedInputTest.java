@@ -1,4 +1,7 @@
-package io.descoped.config;
+package io.descoped.config.test;
+
+import io.descoped.config.ConfigurationException;
+import io.descoped.config.DynamicConfiguration;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;

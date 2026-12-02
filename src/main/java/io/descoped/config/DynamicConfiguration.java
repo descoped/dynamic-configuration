@@ -547,14 +547,32 @@ public sealed interface DynamicConfiguration permits Snapshot {
                     environment, systemProperties));
         }
 
-        // Test seams: the environment cannot be changed in-process.
-        Builder environmentProvider(Supplier<Map<String, String>> provider) {
-            this.environment = Objects.requireNonNull(provider);
+        /**
+         * Reads environment variables from {@code variables} instead of the process environment, for tests: a process
+         * cannot change its own environment. {@link #environment()}, {@link #strictEnvironment(String)} and the
+         * profile variable {@code CONFIG_PROFILES} then read this map, at {@link #build()} and again at every
+         * {@link DynamicConfiguration#reload()}.
+         *
+         * @param variables the environment variables, read at every build and reload
+         * @return this builder
+         */
+        public Builder withEnvironment(Map<String, String> variables) {
+            Objects.requireNonNull(variables, "variables");
+            this.environment = () -> Map.copyOf(variables);
             return this;
         }
 
-        Builder systemPropertiesProvider(Supplier<Map<String, String>> provider) {
-            this.systemProperties = Objects.requireNonNull(provider);
+        /**
+         * Reads system properties from {@code properties} instead of {@link System#getProperties()}, for tests.
+         * {@link #systemProperties()} and the profile property {@code config.profiles} then read this map, at
+         * {@link #build()} and again at every {@link DynamicConfiguration#reload()}.
+         *
+         * @param properties the system properties, read at every build and reload
+         * @return this builder
+         */
+        public Builder withSystemProperties(Map<String, String> properties) {
+            Objects.requireNonNull(properties, "properties");
+            this.systemProperties = () -> Map.copyOf(properties);
             return this;
         }
 

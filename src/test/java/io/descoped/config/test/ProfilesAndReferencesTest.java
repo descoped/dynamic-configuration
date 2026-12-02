@@ -1,4 +1,8 @@
-package io.descoped.config;
+package io.descoped.config.test;
+
+import io.descoped.config.ConfigurationException;
+import io.descoped.config.ConfigurationSource;
+import io.descoped.config.DynamicConfiguration;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -52,22 +56,22 @@ class ProfilesAndReferencesTest {
     @Test
     void profilesComeFromSystemPropertyThenEnvironment() {
         DynamicConfiguration fromProperty = DynamicConfiguration.builder()
-                .systemPropertiesProvider(() -> Map.of("config.profiles", "test, extra"))
-                .environmentProvider(() -> Map.of("CONFIG_PROFILES", "ignored"))
+                .withSystemProperties(Map.of("config.profiles", "test, extra"))
+                .withEnvironment(Map.of("CONFIG_PROFILES", "ignored"))
                 .classpath("application.properties")
                 .build();
         assertEquals(List.of("test", "extra"), fromProperty.activeProfiles());
         assertEquals("test", fromProperty.get("app.mode"));
 
         DynamicConfiguration fromEnv = DynamicConfiguration.builder()
-                .systemPropertiesProvider(Map::of)
-                .environmentProvider(() -> Map.of("CONFIG_PROFILES", "test"))
+                .withSystemProperties(Map.of())
+                .withEnvironment(Map.of("CONFIG_PROFILES", "test"))
                 .classpath("application.properties")
                 .build();
         assertEquals(List.of("test"), fromEnv.activeProfiles());
 
         DynamicConfiguration explicitNone = DynamicConfiguration.builder()
-                .systemPropertiesProvider(() -> Map.of("config.profiles", "test"))
+                .withSystemProperties(Map.of("config.profiles", "test"))
                 .classpath("application.properties")
                 .profiles()
                 .build();

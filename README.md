@@ -156,6 +156,10 @@ with the prefix that matches no key (names only, never values). It needs a prefi
 counts, so choose one that nothing else reads: `CONFIG_` would catch `CONFIG_PROFILES`, and `APP_` would catch the
 variables of a second `environment("APP_DB_")`.
 
+To test overrides, give the builder the variables and properties to read instead of the process's own:
+`withEnvironment(Map.of("MYAPP_SERVER_PORT", "9090"))` and `withSystemProperties(Map.of(...))`. They are read at
+`build()` and at every `reload()`.
+
 ### Profiles
 
 `profiles("test")` adds `application-test.properties` right after `application.properties`, and the same for every

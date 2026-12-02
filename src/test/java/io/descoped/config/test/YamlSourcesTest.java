@@ -1,4 +1,7 @@
-package io.descoped.config;
+package io.descoped.config.test;
+
+import io.descoped.config.ConfigurationException;
+import io.descoped.config.DynamicConfiguration;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -21,10 +24,10 @@ class YamlSourcesTest {
     @TempDir
     Path dir;
 
-    record Db(String url, int pool) {
+    public record Db(String url, int pool) {
     }
 
-    record Server(String host, int port, Duration timeout, List<String> tags, Db db) {
+    public record Server(String host, int port, Duration timeout, List<String> tags, Db db) {
     }
 
     @Test
@@ -74,7 +77,7 @@ class YamlSourcesTest {
     void plainNullIsEmptyAndStillDefinesTheKey() throws IOException {
         DynamicConfiguration config = DynamicConfiguration.builder()
                 .file(write("app.yaml", "empty:\ntilde: ~\nword: null\nquoted: 'null'\n"))
-                .environmentProvider(() -> Map.of("MYAPP_TILDE", "from env"))
+                .withEnvironment(Map.of("MYAPP_TILDE", "from env"))
                 .environment("MYAPP_")
                 .profiles()
                 .build();
@@ -165,7 +168,7 @@ class YamlSourcesTest {
         DynamicConfiguration config = DynamicConfiguration.builder()
                 .file(file)
                 .file(write("extra.properties", "server.timeout=5s\n"))
-                .environmentProvider(() -> Map.of("MYAPP_SERVER_DB_POOL", "8"))
+                .withEnvironment(Map.of("MYAPP_SERVER_DB_POOL", "8"))
                 .environment("MYAPP_")
                 .profiles("dev")
                 .build();
