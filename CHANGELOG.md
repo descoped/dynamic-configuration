@@ -8,7 +8,6 @@
 ## 3.0.3
 
 - Release tags are now `v<version>` (this release: `v3.0.3`); earlier releases keep their tags.
-- Built on JDK (named in full before the release).
 
 ## 3.0.2
 

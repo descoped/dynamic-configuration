@@ -178,8 +178,8 @@ throws, even with a default: defaults cover *missing*, never *wrong*.
 SNAPSHOTs are published to Descoped's public SNAPSHOT repository, https://maven.descoped.io/, never to Maven Central:
 every change merged to `master` as `X.Y.Z-SNAPSHOT` (the next version, for example `3.0.3-SNAPSHOT`), and a branch on
 request as `X.Y.Z-<branch>-SNAPSHOT`. Depend on `X.Y.Z-SNAPSHOT`, never on a timestamped build: older builds are
-deleted after 14 days, and a branch SNAPSHOT 30 days after its last build. Add the repository to your POM's
-`<repositories>`, or to your `~/.m2/settings.xml`:
+deleted after 14 days, and a branch SNAPSHOT 30 days after its last build. Put the `<repository>` element below in
+your POM's `<repositories>`, or the whole profile in your `~/.m2/settings.xml`:
 
 ```xml
 <profiles>

@@ -31,7 +31,8 @@ configuration library for Java services. Owned by Descoped; designed here, after
 - `DynamicConfiguration` is sealed; its only implementation is the package-private `Snapshot` in the same package
   (a sealed type on the class path requires its permitted subclasses in the same package).
 - **Publishing.** Releases only by the owner, to Maven Central; SNAPSHOTs only from CI to maven.descoped.io. Never
-  add `<distributionManagement>` or an AWS CodeArtifact URL. How: [releasing](../docs/releasing.md).
+  add `<distributionManagement>`, and no AWS account ID or CodeArtifact endpoint in any public file (POM, workflow,
+  deployed POM, CI log). How: [releasing](../docs/releasing.md).
 
 ## Commands
 
