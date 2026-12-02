@@ -17,6 +17,7 @@
  * {@code ${key}} or {@code ${key:default}}, and the result is an immutable snapshot with typed getters, record
  * binding, provenance and masking of secrets.
  */
+// The tests use src/test/java/module-info.java in its place: keep its requires and exports in step with this one.
 module io.descoped.dynamic.config {
     requires org.slf4j;
     // The nullness annotations: read by compilers (transitive, so modules that use this one see them), not needed

@@ -80,6 +80,5 @@ hand. `.gitattributes` keeps every text file LF on any OS, so the sources jar is
 Tests run with slf4j-simple at DEBUG writing to `target/test-slf4j.log`; `SecretsTest` asserts no value reaches it.
 The tests run inside the library's module: `src/test/java/module-info.java` replaces `module-info.java` for them
 (`open`, plus JUnit and SnakeYAML). Keep its `requires` and `exports` in step with the main descriptor.
-
 The environment and system properties are injected in tests through the builder's package-private
 `environmentProvider` / `systemPropertiesProvider`.
