@@ -22,8 +22,9 @@ configuration library for Java services. Owned by Descoped; designed here, after
   2026-12-02): it reads `.yaml`, `.yml` and `.json` files, only `internal.YamlReader` uses it, only after
   `internal.YamlSupport` found it, and no SnakeYAML type is in the API. Without it, everything but YAML and JSON works.
 - **Untrusted input.** Configuration may come from sources the application does not control: no input may exhaust
-  the stack or memory. References nest at most 32 deep and resolve to at most 1 Mi characters; YAML nests at most 32
-  deep and its aliases expand a file to at most SnakeYAML's input limit. Each is a problem naming the key or file,
+  the stack or memory. References nest at most 32 deep, resolve to at most 1 Mi characters each and add at most 4 Mi
+  in all; YAML nests at most 32 deep, also through aliases, and its aliases expand a file to at most SnakeYAML's input
+  limit, every node visited counted. Each is a problem naming the key or file,
   reported like every other.
 - **Null-marked API.** `io.descoped.config` is `@NullMarked`: nothing in the API is `null` unless annotated
   `@Nullable` (today only `Builder.resource(URL)`). A value that may be missing is an `Optional`, as `find` returns.

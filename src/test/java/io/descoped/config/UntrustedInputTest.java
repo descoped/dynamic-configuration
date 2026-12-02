@@ -40,6 +40,19 @@ class UntrustedInputTest {
     }
 
     @Test
+    void manyKeysCopyingALargeValueFailInsteadOfExhaustingMemory() {
+        Map<String, String> values = new LinkedHashMap<>();
+        values.put("big", "x".repeat(900_000));
+        for (int i = 0; i < 1_000; i++) {
+            values.put("k" + i, "${big}");
+        }
+        ConfigurationException e = assertThrows(ConfigurationException.class,
+                () -> DynamicConfiguration.builder().values(values).build());
+        assertTrue(e.getMessage().contains("from values makes references expand the configuration by more than 4194304 characters"),
+                e.getMessage().substring(0, 300));
+    }
+
+    @Test
     void aLongChainOfReferencesFailsInsteadOfOverflowingTheStack() {
         Map<String, String> values = new LinkedHashMap<>();
         for (int i = 0; i < 50_000; i++) {
@@ -91,6 +104,27 @@ class UntrustedInputTest {
         }
         ConfigurationException e = assertThrows(ConfigurationException.class, () -> build(write("laughs.yaml", yaml.toString())));
         assertTrue(e.getMessage().contains("its aliases expand it beyond"), e.getMessage());
+    }
+
+    @Test
+    void aliasesToEmptyMappingsFailInsteadOfRunningForever() throws IOException {
+        StringBuilder yaml = new StringBuilder("a0: &a0 {}\n");
+        for (int i = 1; i <= 64; i++) {
+            yaml.append("a").append(i).append(": &a").append(i).append(" [*a").append(i - 1).append(", *a")
+                    .append(i - 1).append("]\n");
+        }
+        ConfigurationException e = assertThrows(ConfigurationException.class, () -> build(write("wide.yaml", yaml.toString())));
+        assertTrue(e.getMessage().contains("its aliases"), e.getMessage());
+    }
+
+    @Test
+    void aLongChainOfAliasesFailsInsteadOfOverflowingTheStack() throws IOException {
+        StringBuilder yaml = new StringBuilder("a0: &a0 {}\n");
+        for (int i = 1; i <= 50_000; i++) {
+            yaml.append("a").append(i).append(": &a").append(i).append(" [*a").append(i - 1).append("]\n");
+        }
+        ConfigurationException e = assertThrows(ConfigurationException.class, () -> build(write("chain.yaml", yaml.toString())));
+        assertTrue(e.getMessage().contains("its aliases nest it more than 32 deep"), e.getMessage());
     }
 
     @Test

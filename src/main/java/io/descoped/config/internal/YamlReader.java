@@ -203,7 +203,11 @@ final class YamlReader {
         }
     }
 
-    /** Writes the tree as flat keys, in document order. Recursion is bounded by {@link #MAX_DEPTH}. */
+    /**
+     * Writes the tree as flat keys, in document order. Aliases can make the tree deeper and larger than the text, so
+     * the depth is counted again here, after aliases, and every node visited is charged against the size limit, not
+     * only those that give a key: aliases to empty mappings would otherwise cost time without counting.
+     */
     private static final class Flattener {
         private final Map<String, String> out;
         private long size;
@@ -214,10 +218,19 @@ final class YamlReader {
 
         /** {@code at} is where the key was written, for messages: an alias's node sits at its anchor. */
         void flatten(String key, Node node, Node at) {
+            flatten(key, node, at, 0);
+        }
+
+        private void flatten(String key, Node node, Node at, int depth) {
+            if (depth > MAX_DEPTH) {
+                throw malformed(at, "its aliases nest it more than " + MAX_DEPTH + " deep");
+            }
+            charge(key.length() + 1, at);
             if (node instanceof Mapping mapping) {
                 for (int i = 0; i < mapping.keys().size(); i++) {
                     Scalar name = mapping.keys().get(i);
-                    flatten(key.isEmpty() ? name.text() : key + "." + name.text(), mapping.values().get(i), name);
+                    flatten(key.isEmpty() ? name.text() : key + "." + name.text(), mapping.values().get(i), name,
+                            depth + 1);
                 }
             } else if (node instanceof Sequence sequence) {
                 if (sequence.items().stream().allMatch(Scalar.class::isInstance)) {
@@ -228,7 +241,7 @@ final class YamlReader {
                     put(key, String.join(",", items), at);
                 } else {
                     for (int i = 0; i < sequence.items().size(); i++) {
-                        flatten(key + "[" + i + "]", sequence.items().get(i), at);
+                        flatten(key + "[" + i + "]", sequence.items().get(i), at, depth + 1);
                     }
                 }
             } else {
@@ -237,12 +250,16 @@ final class YamlReader {
         }
 
         private void put(String key, String value, Node at) {
-            size += key.length() + value.length();
-            if (size > MAX_SIZE) {
-                throw malformed(at, "its aliases expand it beyond " + MAX_SIZE + " characters");
-            }
+            charge(value.length(), at);
             if (out.putIfAbsent(key, value) != null) {
                 throw malformed(at, "key '" + key + "' is defined twice");
+            }
+        }
+
+        private void charge(long characters, Node at) {
+            size += characters;
+            if (size > MAX_SIZE) {
+                throw malformed(at, "its aliases expand it beyond " + MAX_SIZE + " characters");
             }
         }
     }
@@ -270,7 +287,10 @@ final class YamlReader {
             return new IllegalArgumentException(position(mark.map(m -> m.getLine() + 1).orElse(0),
                     mark.map(m -> m.getColumn() + 1).orElse(0)) + marked.getProblem());
         }
-        return new IllegalArgumentException(e.getClass().getSimpleName());
+        // Without a mark: the input limit, or a character YAML does not allow; neither message quotes content.
+        String message = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage().lines().findFirst()
+                .orElse(e.getClass().getSimpleName());
+        return new IllegalArgumentException(message);
     }
 
     private static String position(int line, int column) {

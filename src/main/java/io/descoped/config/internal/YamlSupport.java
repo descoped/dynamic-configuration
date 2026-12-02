@@ -26,7 +26,7 @@ final class YamlSupport {
         boolean available;
         if (self.isNamed()) {
             ModuleLayer layer = self.getLayer();
-            available = layer != null && layer.findModule(MODULE).isPresent();
+            available = layer != null && layer.findModule(MODULE).filter(self::canRead).isPresent();
         } else {
             try {
                 Class.forName("org.snakeyaml.engine.v2.api.LoadSettings", false, YamlSupport.class.getClassLoader());

@@ -19,8 +19,9 @@
   `requires org.snakeyaml.engine`); without it nothing changes.
 - `getList` reads `\,` as a comma inside an item (the MicroProfile Config convention). A value that had a backslash
   right before a comma now reads differently.
-- Robust against input from sources you don't control: references nested more than 32 deep, or resolving to more
-  than 1 Mi characters, now fail `build()` naming the key and source, where 3.0.2 ran out of stack or memory.
+- Robust against input from sources you don't control: references nested more than 32 deep, resolving to more than
+  1 Mi characters, or adding more than 4 Mi in all, now fail `build()` naming the key and source, where 3.0.2 ran out
+  of stack or memory.
 - README: a Kotlin section.
 - Release tags are now `v<version>` (this release: `v3.0.3`); earlier releases keep their tags.
 

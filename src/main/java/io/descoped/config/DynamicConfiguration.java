@@ -314,8 +314,8 @@ public sealed interface DynamicConfiguration permits Snapshot {
         /**
          * Adds a resource from the class path, read as UTF-8 (malformed UTF-8 fails the build). A name ending in
          * {@code .yaml}, {@code .yml} or {@code .json} is read as YAML or JSON (which needs SnakeYAML Engine, see
-         * {@link #file(Path)}); any other as properties. Only the first match on the class path is read. The thread context class loader is used, falling back to the library's own loader. A missing
-         * resource is skipped.
+         * {@link #file(Path)}); any other as properties. Only the first match on the class path is read. The thread
+         * context class loader is used, falling back to the library's own loader. A missing resource is skipped.
          *
          * <p>On the module path this finds resources outside packages (such as {@code application.properties} at
          * the root of a jar) and in open packages. For a resource in an encapsulated package of the application's

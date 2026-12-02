@@ -16,22 +16,29 @@ import java.util.Set;
  * sources) are taken as they are. Missing references without a default and cycles are collected and reported
  * together, each naming the key and its source.
  *
- * <p>Configuration may come from untrusted sources, so two more problems are reported the same way instead of
- * exhausting the stack or memory: references nested more than {@link #MAX_DEPTH} deep, counting a chain of keys
- * ({@code a=${b}}, {@code b=${c}}, ...) and defaults inside defaults alike, and a value that would resolve to more than
- * {@link #MAX_LENGTH} characters ({@code a=${b}${b}}, {@code b=${c}${c}}, ... doubles at every step).
+ * <p>Configuration may come from untrusted sources, so more problems are reported the same way instead of exhausting
+ * the stack or memory: references nested more than {@link #MAX_DEPTH} deep, counting a chain of keys
+ * ({@code a=${b}}, {@code b=${c}}, ...) and defaults inside defaults alike; a value that would resolve to more than
+ * {@link #MAX_LENGTH} characters ({@code a=${b}${b}}, {@code b=${c}${c}}, ... doubles at every step); and references
+ * that together expand the configuration by more than {@link #MAX_TOTAL} characters (many keys copying one large
+ * value).
  */
 final class Interpolator {
 
     /** Deepest nesting of references; the same depth {@link YamlReader} allows for YAML. */
     static final int MAX_DEPTH = 32;
 
-    /** Longest resolved value, in characters: 1 MiB. */
+    /** Longest resolved value, in characters: 1 Mi. */
     static final int MAX_LENGTH = 1 << 20;
+
+    /** Most characters all references together may add to the configuration: 4 Mi. */
+    static final long MAX_TOTAL = 1L << 22;
 
     private final Map<String, Value> raw;
     private final Map<String, Value> resolved = new HashMap<>();
     private final Set<String> errors = new LinkedHashSet<>();
+    /** Characters written by expansions so far, against {@link #MAX_TOTAL}. */
+    private long expanded;
 
     private Interpolator(Map<String, Value> raw) {
         this.raw = raw;
@@ -77,7 +84,9 @@ final class Interpolator {
             Expansion expansion = expand(value.text(), key, chain, 0);
             result = new Value(expansion.text, value.source(), value.secret() || expansion.secret);
         } catch (TooLong e) {
-            errors.add(describe(key) + " resolves to more than " + MAX_LENGTH + " characters");
+            errors.add(describe(key) + (e.total
+                    ? " makes references expand the configuration by more than " + MAX_TOTAL + " characters"
+                    : " resolves to more than " + MAX_LENGTH + " characters"));
             result = value;
         } finally {
             chain.removeLast();
@@ -90,7 +99,7 @@ final class Interpolator {
     }
 
     /** The text being built, and whether any secret went into it. */
-    private static final class Output {
+    private final class Output {
         private final StringBuilder text;
         private boolean secret;
 
@@ -108,17 +117,23 @@ final class Interpolator {
         }
 
         void append(CharSequence part, int start, int end) {
-            if (text.length() + (end - start) > MAX_LENGTH) {
-                throw TooLong.INSTANCE;
-            }
+            grow(end - start);
             text.append(part, start, end);
         }
 
         void append(char c) {
-            if (text.length() >= MAX_LENGTH) {
-                throw TooLong.INSTANCE;
-            }
+            grow(1);
             text.append(c);
+        }
+
+        private void grow(int characters) {
+            if (text.length() + characters > MAX_LENGTH) {
+                throw TooLong.VALUE;
+            }
+            expanded += characters;
+            if (expanded > MAX_TOTAL) {
+                throw TooLong.TOTAL;
+            }
         }
 
         Expansion toExpansion() {
@@ -126,13 +141,20 @@ final class Interpolator {
         }
     }
 
-    /** A value grew beyond {@link #MAX_LENGTH}; caught where the key's resolution started. No stack trace. */
+    /**
+     * A value grew beyond {@link #MAX_LENGTH}, or all expansions beyond {@link #MAX_TOTAL}; caught where the key's
+     * resolution started. No stack trace.
+     */
     private static final class TooLong extends RuntimeException {
         private static final long serialVersionUID = 1L;
-        static final TooLong INSTANCE = new TooLong();
+        static final TooLong VALUE = new TooLong(false);
+        static final TooLong TOTAL = new TooLong(true);
 
-        private TooLong() {
+        final boolean total;
+
+        private TooLong(boolean total) {
             super(null, null, false, false);
+            this.total = total;
         }
     }
 
