@@ -18,6 +18,13 @@ configuration library for Java services. Owned by Descoped; designed here, after
 - **One runtime dependency: `slf4j-api`** (`requires`, not `requires transitive`; no slf4j type in the API). Adding a
   runtime dependency is the owner's decision. JSpecify is a compile-only dependency (annotations only, `requires
   static transitive org.jspecify`): nothing may need it at run time, and no behaviour may depend on its annotations.
+  SnakeYAML Engine is optional (Maven `optional`, `requires static org.snakeyaml.engine`; owner's decision
+  2026-12-02): it reads `.yaml`, `.yml` and `.json` files, only `internal.YamlReader` uses it, only after
+  `internal.YamlSupport` found it, and no SnakeYAML type is in the API. Without it, everything but YAML and JSON works.
+- **Untrusted input.** Configuration may come from sources the application does not control: no input may exhaust
+  the stack or memory. References nest at most 32 deep and resolve to at most 1 Mi characters; YAML nests at most 32
+  deep and its aliases expand a file to at most SnakeYAML's input limit. Each is a problem naming the key or file,
+  reported like every other.
 - **Null-marked API.** `io.descoped.config` is `@NullMarked`: nothing in the API is `null` unless annotated
   `@Nullable` (today only `Builder.resource(URL)`). A value that may be missing is an `Optional`, as `find` returns.
 - **Always the latest stable version** of every library, plugin and action. Pre-releases only on request. Old and

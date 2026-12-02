@@ -64,6 +64,16 @@ class ReadingTest {
     }
 
     @Test
+    void listItemsMayContainAnEscapedComma() {
+        DynamicConfiguration config = DynamicConfiguration.builder()
+                .value("names", "Smith\\, John, Doe\\, Jane")
+                .value("path", "C:\\dir, x")
+                .build();
+        assertEquals(List.of("Smith, John", "Doe, Jane"), config.getList("names"));
+        assertEquals(List.of("C:\\dir", "x"), config.getList("path"), "a backslash not before a comma stays");
+    }
+
+    @Test
     void durationUnits() {
         DynamicConfiguration d = DynamicConfiguration.builder()
                 .values(Map.of("s", "30s", "m", "5m", "h", "2h", "d", "1d", "neg", "-PT1S"))

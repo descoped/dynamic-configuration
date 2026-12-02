@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # JPMS consumer smoke test: compiles a small named module against the built library jar and runs it on the module
 # path and on the class path. Run after `./mvnw package`. JSpecify (the nullness annotations) is on the path only to
-# compile, as Maven and Gradle provide it; no run has it.
+# compile, as Maven and Gradle provide it; no run has it. SnakeYAML Engine is optional: each path runs once without
+# it (properties work, YAML fails naming the dependency) and once with it (on the module path resolved with
+# --add-modules, as an application's `requires org.snakeyaml.engine` would).
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../../.." && pwd)
@@ -13,10 +15,11 @@ version=$(sed -n 's/^version=//p' target/maven-archiver/pom.properties)
 jar="target/dynamic-configuration-$version.jar"
 ./mvnw -q -B -ntp dependency:build-classpath -DincludeScope=compile -Dmdep.outputFile=target/it-compile-path.txt
 compile=$(cat target/it-compile-path.txt)
-./mvnw -q -B -ntp dependency:build-classpath -DincludeScope=runtime -DexcludeArtifactIds=jspecify \
+./mvnw -q -B -ntp dependency:build-classpath -DincludeScope=runtime -DexcludeArtifactIds=jspecify,snakeyaml-engine \
     -Dmdep.outputFile=target/it-runtime-path.txt
 deps=$(cat target/it-runtime-path.txt)
-case ":$deps:" in *jspecify*) echo "JSpecify must not be on the run path" >&2; exit 1 ;; esac
+case ":$deps:" in *jspecify*|*snakeyaml*) echo "JSpecify and SnakeYAML must not be on the base run path" >&2; exit 1 ;; esac
+yaml=$(tr ':' '\n' < target/it-compile-path.txt | grep snakeyaml-engine)
 
 rm -rf "$out"
 mkdir -p "$out/classes"
@@ -30,7 +33,10 @@ echo "== jdeps: requires that are missing or unused"
 jdeps --multi-release 17 --module-path "$jar:$compile" --check io.descoped.dynamic.config
 
 echo "== module path"
-java --module-path "$jar:$deps:$out/classes" --module consumer/consumer.Main module
+java --module-path "$jar:$deps:$out/classes" --module consumer/consumer.Main module no-yaml
+java --module-path "$jar:$deps:$yaml:$out/classes" --add-modules org.snakeyaml.engine \
+    --module consumer/consumer.Main module yaml
 
 echo "== class path"
-java --class-path "$jar:$deps:$out/classes" consumer.Main classpath
+java --class-path "$jar:$deps:$out/classes" consumer.Main classpath no-yaml
+java --class-path "$jar:$deps:$yaml:$out/classes" consumer.Main classpath yaml

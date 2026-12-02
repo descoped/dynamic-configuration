@@ -21,6 +21,8 @@ module io.descoped.dynamic.config {
     // The nullness annotations: read by compilers (transitive, so modules that use this one see them), not needed
     // at run time (static).
     requires static transitive org.jspecify;
+    // Reads YAML and JSON files when the application adds it (and requires it on the module path); optional.
+    requires static org.snakeyaml.engine;
 
     exports io.descoped.config;
 }
