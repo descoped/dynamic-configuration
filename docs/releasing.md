@@ -65,16 +65,18 @@ Without prompts (from a Claude Code session, which cannot answer them):
 
 ```sh
 java -version
-git worktree add ../dynamic-configuration-v3.1.0 v3.1.0
-cd ../dynamic-configuration-v3.1.0
+git clone -q --branch v3.1.0 . "$TMPDIR/dynamic-configuration-v3.1.0"
+cd "$TMPDIR/dynamic-configuration-v3.1.0"
 ./mvnw -P central,sign,secrets deploy
-cd - && git worktree remove ../dynamic-configuration-v3.1.0
+cd - && rm -rf "$TMPDIR/dynamic-configuration-v3.1.0"
 ```
 
+The tag is built in a temporary clone, not a git worktree: an IDE that has the repository open picks up a worktree.
+
 Never `release:perform`: for its forked build it writes the settings, with the Portal token in plain text, to a
-temporary `release-settings*.xml`. A deploy from a checkout of the tag does
-the same work and writes no settings file. `release:prepare` writes such a file too, but it runs without
-`-P secrets`, so `~/.mavenrc` decrypts no token and the file holds only the unresolved `${env.…}` references.
+temporary `release-settings*.xml`. A deploy from a clone of the tag does the same work and writes no settings file.
+`release:prepare` writes such a file too, but it runs without `-P secrets`, so `~/.mavenrc` decrypts no token and the
+file holds only the unresolved `${env.…}` references.
 
 Any JDK 17 or newer builds the release; the class files are Java 17 either way. Use the JDK
 the CHANGELOG section names: the build is reproducible (`project.build.outputTimestamp`), and the JDK's version goes
