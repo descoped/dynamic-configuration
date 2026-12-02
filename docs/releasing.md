@@ -20,21 +20,24 @@ endpoint's origin; the account and the endpoint are masked in the log.
 
 A release is these things, in this order:
 
-1. **Maven Central**: `io.descoped.config:dynamic-configuration` (one jar), with sources, Javadoc and GPG signatures. Signed and uploaded from the owner's
-   machine; CI never publishes to Central.
+1. **Maven Central**: `io.descoped.config:dynamic-configuration` (one jar), with sources, Javadoc and GPG
+   signatures. Signed and uploaded from the owner's machine; CI never publishes to Central.
 2. **The GitHub release** for the tag `v<version>`, for example `v3.1.0`, with the version's section of
    `CHANGELOG.md` as its notes. The `Release` workflow publishes it once the version is on Central.
 
-The tag is the version with a `v`. Earlier releases keep their tags: `2.0.0` to `3.0.2` without the `v` (and the older `v0.1` to `v0.4`).
+The tag is the version with a `v`, from 3.1.0 on. Earlier releases keep their tags: `2.0.0` to `3.0.2` without the
+`v` (and the older `v0.1` to `v0.4`).
 
 ## Before a release
 
 - `master` is green: CI (build, tests, Javadoc, the JPMS consumer test) and SonarCloud.
-- `CHANGELOG.md` has a section `## <version>` with what changed for users, merged in a pull request.
-  It names the JDK the release is built on, in full (`java -version`, for example 27.0.1): the GitHub release takes its notes from this section, and reproducing the jars needs that JDK.
+- `CHANGELOG.md` has a section `## <version>` with what changed for users, merged in a pull request. It names the
+  JDK the release is built on, in full (`java -version`, for example 27.0.1): the GitHub release takes its notes
+  from this section, and reproducing the jars needs that JDK.
 - `~/.m2/settings.xml` has the server `central` with the Central Portal token and
-  `<repositoryOrigins><repositoryOrigin>https://central.sonatype.com</repositoryOrigin></repositoryOrigins>`. Maven 3.10 only sends a server's credentials
-  to the hosts it knows for that id. The owner's `secrets` profile (`-P secrets`) loads the token.
+  `<repositoryOrigins><repositoryOrigin>https://central.sonatype.com</repositoryOrigin></repositoryOrigins>`. Maven
+  3.10 only sends a server's credentials to the hosts it knows for that id. The owner's `secrets` profile
+  (`-P secrets`) loads the token.
 - The Portal's Usage Center (Publishing Settings) has room this month: a release costs 1 of the namespace's
   releases and 16 of its files (each jar module: the jar, sources, Javadoc and POM, each with a signature, an
   MD5 and a SHA-1, 16 files; each `pom` module 4).
