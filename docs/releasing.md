@@ -40,7 +40,8 @@ The tag is the version with a `v`, from 3.1.0 on. Earlier releases keep their ta
   (`-P secrets`) loads the token.
 - The Portal's Usage Center (Publishing Settings) has room this month: a release costs 1 of the namespace's
   releases and 16 of its files (each jar module: the jar, sources, Javadoc and POM, each with a signature, an
-  MD5 and a SHA-1, 16 files; each `pom` module 4).
+  MD5 and a SHA-1, 16 files; each `pom` module 4). Read the namespace's row under "Usage by Namespace": it has the
+  namespace's raised limits, while the overview cards above it show the organisation's standard ones.
 - GPG signs with its default key, and the key's public part is on a key server Central checks
   (`keys.openpgp.org` or `keyserver.ubuntu.com`).
 
@@ -56,6 +57,9 @@ It asks for the release version (`3.1.0`), the tag (`v3.1.0`) and the next devel
 It builds and tests, commits the release version, tags it, commits the next SNAPSHOT and pushes both commits and the
 tag to `master` (a protected `master` needs a bypass for the owner). The tag push runs CI on the tag.
 Then `./mvnw release:clean` removes the files it leaves (`release.properties`, `pom.xml.releaseBackup`).
+
+Without prompts (from a Claude Code session, which cannot answer them):
+`./mvnw -B release:prepare -DreleaseVersion=3.1.0 -DdevelopmentVersion=3.1.1-SNAPSHOT`.
 
 ### 2. Sign and upload to Central
 
@@ -84,8 +88,10 @@ deployment id and `has been validated`.
 
 ### 3. Publish on Central
 
-In the Central Portal, under Deployments, check the deployment and press Publish. Publishing is final: a version on
-Central can never be changed or removed. It is on `repo1.maven.org` after it is synced, usually within half an hour.
+In the Central Portal, under Deployments, check the deployment (16 files: for each jar module the jar,
+sources, Javadoc and POM with their signatures and their MD5 and SHA-1 checksums; nothing else) and press Publish.
+Publishing is final: a version on Central can never be changed or removed. It is on `repo1.maven.org` once it is
+synced, usually within a minute, at most about half an hour.
 
 ### 4. Publish the GitHub release
 
