@@ -4,7 +4,7 @@ import java.util.Map;
 
 /**
  * A source of configuration values supplied by the application, for formats and systems the library does not read
- * itself (YAML, JSON, a vault, a remote store). Add it with {@link DynamicConfiguration.Builder#source}.
+ * itself (a vault, a remote store, a database). Add it with {@link DynamicConfiguration.Builder#source}.
  *
  * <p>{@link #load()} is called once when the configuration is built and again on every
  * {@link DynamicConfiguration#reload()}.

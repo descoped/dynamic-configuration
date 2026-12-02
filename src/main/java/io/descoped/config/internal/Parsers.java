@@ -56,14 +56,33 @@ public final class Parsers {
         throw new IllegalArgumentException("expected one of " + List.of(type.getEnumConstants()));
     }
 
+    /**
+     * Splits on commas, trims each item and drops empty ones. {@code \,} is a comma inside an item (the MicroProfile
+     * Config convention; a YAML list item with a comma is written that way).
+     */
     public static List<String> parseList(String text) {
         List<String> items = new ArrayList<>();
-        for (String part : text.split(",")) {
-            String item = part.trim();
-            if (!item.isEmpty()) {
-                items.add(item);
+        StringBuilder item = new StringBuilder();
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == '\\' && i + 1 < text.length() && text.charAt(i + 1) == ',') {
+                item.append(',');
+                i++;
+            } else if (c == ',') {
+                addItem(items, item);
+            } else {
+                item.append(c);
             }
         }
+        addItem(items, item);
         return List.copyOf(items);
+    }
+
+    private static void addItem(List<String> items, StringBuilder item) {
+        String trimmed = item.toString().trim();
+        if (!trimmed.isEmpty()) {
+            items.add(trimmed);
+        }
+        item.setLength(0);
     }
 }

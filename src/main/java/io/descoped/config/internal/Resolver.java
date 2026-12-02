@@ -173,13 +173,14 @@ public final class Resolver {
             return Map.of();
         }
         String source = kind + url;
+        Format format = Format.of(url.getPath());
         try (InputStream in = url.openStream()) {
-            return withSource(PropertiesReader.read(in), source, false);
+            return withSource(format.read(in, source), source, false);
         } catch (java.io.FileNotFoundException | NoSuchFileException e) {
             LOG.debug("Optional source not found: {}", source);
             return Map.of();
         } catch (IOException | IllegalArgumentException e) {
-            throw cannotRead(source, e);
+            throw cannotRead(source, format, e);
         }
     }
 
@@ -193,10 +194,11 @@ public final class Resolver {
             LOG.debug("Optional source not found: {}", source);
             return Map.of();
         }
+        Format format = Format.of(absolute.getFileName().toString());
         try (InputStream in = Files.newInputStream(absolute)) {
-            return withSource(PropertiesReader.read(in), source, false);
+            return withSource(format.read(in, source), source, false);
         } catch (IOException | IllegalArgumentException e) {
-            throw cannotRead(source, e);
+            throw cannotRead(source, format, e);
         }
     }
 
@@ -211,7 +213,7 @@ public final class Resolver {
         try (Stream<Path> entries = Files.list(directory)) {
             files = entries.sorted().toList();
         } catch (IOException e) {
-            throw cannotRead("secret directory " + directory, e);
+            throw cannotRead("secret directory " + directory, Format.PROPERTIES, e);
         }
         for (Path file : files) {
             String key = file.getFileName().toString();
@@ -223,7 +225,7 @@ public final class Resolver {
                 String text = Files.readString(file, StandardCharsets.UTF_8);
                 values.put(key, new Value(stripOneLineBreak(text), source, true, true));
             } catch (IOException e) {
-                throw cannotRead(source, e);
+                throw cannotRead(source, Format.PROPERTIES, e);
             }
         }
         LOG.debug("Loaded {} key(s) from secret directory {}", values.size(), directory);
@@ -251,15 +253,48 @@ public final class Resolver {
      * A failure to read a source, naming it. The cause is kept for I/O errors only: a parse error's message can quote
      * the content, which may be a secret.
      */
-    private static ConfigurationException cannotRead(String source, Exception e) {
+    private static ConfigurationException cannotRead(String source, Format format, Exception e) {
         String message = "Cannot read " + source;
         if (e instanceof java.nio.charset.CharacterCodingException) {
             return new ConfigurationException(message + ": not valid UTF-8");
         }
         if (e instanceof IllegalArgumentException) {
-            return new ConfigurationException(message + ": malformed properties (" + e.getMessage() + ")");
+            return new ConfigurationException(message + ": malformed " + format.label + " (" + e.getMessage() + ")");
         }
         return new ConfigurationException(message, e);
+    }
+
+    /**
+     * The format of a file or resource, from its name: {@code .yaml}, {@code .yml} and {@code .json} are read by
+     * {@link YamlReader} (YAML 1.2 includes JSON), anything else as properties.
+     */
+    private enum Format {
+        PROPERTIES("properties"), YAML("YAML"), JSON("JSON");
+
+        private final String label;
+
+        Format(String label) {
+            this.label = label;
+        }
+
+        static Format of(String name) {
+            String lower = name.toLowerCase(java.util.Locale.ROOT);
+            if (lower.endsWith(".yaml") || lower.endsWith(".yml")) {
+                return YAML;
+            }
+            return lower.endsWith(".json") ? JSON : PROPERTIES;
+        }
+
+        Map<String, String> read(InputStream in, String source) throws IOException {
+            if (this == PROPERTIES) {
+                return PropertiesReader.read(in);
+            }
+            String missing = YamlSupport.missing();
+            if (missing != null) {
+                throw new ConfigurationException("Cannot read " + source + ": " + missing);
+            }
+            return YamlReader.read(PropertiesReader.utf8(in), source);
+        }
     }
 
     private static Map<String, Value> withSource(Map<String, String> entries, String source, boolean secret) {

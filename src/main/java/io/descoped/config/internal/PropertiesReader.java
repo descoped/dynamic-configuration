@@ -21,12 +21,17 @@ final class PropertiesReader {
 
     static Map<String, String> read(InputStream in) throws IOException {
         Map<String, String> entries = new LinkedHashMap<>();
-        try (Reader reader = new InputStreamReader(in, StandardCharsets.UTF_8.newDecoder()
-                .onMalformedInput(CodingErrorAction.REPORT)
-                .onUnmappableCharacter(CodingErrorAction.REPORT))) {
+        try (Reader reader = utf8(in)) {
             new OrderRecordingProperties(entries).load(reader);
         }
         return entries;
+    }
+
+    /** A UTF-8 reader that fails on malformed input instead of replacing it; YAML and JSON are read the same way. */
+    static Reader utf8(InputStream in) {
+        return new InputStreamReader(in, StandardCharsets.UTF_8.newDecoder()
+                .onMalformedInput(CodingErrorAction.REPORT)
+                .onUnmappableCharacter(CodingErrorAction.REPORT));
     }
 
     /** {@link Properties#load} reports every entry through {@code put}; record them in file order. */

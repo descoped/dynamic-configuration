@@ -9,8 +9,8 @@
 Layered, immutable application configuration for Java 17+, built for services that run in containers and on the
 module path.
 
-- **Layered sources, later wins:** properties from the class path, from your own module, from files; secret files;
-  environment variables; system properties; values from code; your own sources.
+- **Layered sources, later wins:** properties, YAML or JSON from the class path, from your own module, from files;
+  secret files; environment variables; system properties; values from code; your own sources.
 - **Twelve-factor overrides:** environment variables and system properties only override keys you declared, using the
   MicroProfile Config naming rule (`server.context-path` ← `SERVER_CONTEXT_PATH`).
 - **Secrets as files:** one file per key, as Kubernetes and Docker mount them. Secrets are masked everywhere and no
@@ -77,22 +77,66 @@ Sources are applied in the order you add them; a later source wins.
 |---|---|---|
 | `classpath(name)` | The first match on the class path, via the thread context class loader | skipped |
 | `resource(url)` | A URL your code looked up, e.g. `App.class.getResource("app.properties")` | skipped (also `null`) |
-| `file(path)` / `requiredFile(path)` | A properties file, relative to the working directory | skipped / fails |
+| `file(path)` / `requiredFile(path)` | A file, relative to the working directory | skipped / fails |
 | `directory(path)` | One key per regular, non-hidden file; content is the value (one trailing line break removed); all secret | skipped |
 | `environment()` / `environment(prefix)` | Overrides declared keys only | |
 | `strictEnvironment(prefix)` | Same, and fails on a prefixed variable that matches no key | |
 | `systemProperties()` / `systemProperties(prefix)` | Overrides declared keys only | |
 | `values(map)` / `value(key, value)` | Values from code | |
-| `source(ConfigurationSource)` | Your own source: YAML, JSON, a vault, ... | |
+| `source(ConfigurationSource)` | Your own source: a vault, a remote store, ... | |
 
-All properties are read as UTF-8 and keep their file order. A file that is not valid UTF-8, or has a malformed
-`\uXXXX` escape, fails `build()` with an error naming the file; nothing is replaced silently. (2.x files in
-ISO-8859-1 must be converted to UTF-8.)
+`classpath`, `resource` and `file` read the format the name gives: `.yaml` and `.yml` are YAML, `.json` is JSON (see
+[YAML and JSON](#yaml-and-json)), anything else is properties. Every file is read as UTF-8 and keeps its order. A file
+that is not valid UTF-8, or has a malformed `\uXXXX` escape, fails `build()` with an error naming the file; nothing is
+replaced silently. (2.x files in ISO-8859-1 must be converted to UTF-8.)
 
 **Modules.** Resource lookup in named modules is caller-sensitive. `classpath(name)` sees resources outside packages
 (such as `application.properties` at the root of your jar) and in open packages. For a resource inside one of your own
 encapsulated packages, look it up yourself and pass the URL: `resource(App.class.getResource("app.properties"))`. No
 `opens` is needed.
+
+### YAML and JSON
+
+Add SnakeYAML Engine (YAML 1.2, which includes JSON; no dependencies of its own) to read `.yaml`, `.yml` and `.json`
+files. It is optional: without it nothing changes for properties, and `build()` fails naming the dependency when it
+finds such a file.
+
+```xml
+<dependency>
+    <groupId>org.snakeyaml</groupId>
+    <artifactId>snakeyaml-engine</artifactId>
+    <version>3.2</version>
+</dependency>
+```
+
+On the module path, also `requires org.snakeyaml.engine;` in your `module-info` (the library requires it `static`,
+so it is loaded only when an application asks for it).
+
+A YAML or JSON file gives the same flat keys as a properties file, so getters, `bind`, references, profiles
+(`application-dev.yaml`), environment overrides and secrets work the same way:
+
+```yaml
+server:
+  host: localhost          # server.host=localhost
+  port: 8080               # server.port=8080
+  tags: [a, b]             # server.tags=a,b            getList: "a", "b"
+  names: ["Smith, J", x]   # server.names=Smith\, J,x   getList: "Smith, J", "x"
+  replicas:
+    - host: one            # server.replicas[0].host=one
+    - host: two            # server.replicas[1].host=two
+  password: ~              # server.password=  (declared, so MYAPP_SERVER_PASSWORD can override it)
+```
+
+- Values are the text as written: `0x1F`, `1e3` and `yes` stay as they are, and `getBoolean` accepts only `true` and
+  `false`, as for properties. Tags (`!!int`) are ignored. A plain null (`~`, `null`, nothing) and an empty list (`[]`)
+  are the empty string, so the key is declared; an empty mapping (`{}`) declares no key.
+- Anchors and aliases are allowed.
+- Not supported, and `build()` fails naming the file, line and column: the same key twice (also `a.b` written both
+  nested and flat), more than one document (`---`), merge keys (`<<`), a key that is a mapping or a list, an empty
+  key, and a document that is not a mapping.
+- Configuration may come from sources you don't control, so nesting deeper than 32 levels (also through aliases),
+  and aliases that expand a file beyond 3 Mi characters, fail too, instead of exhausting the stack or memory. Errors
+  never quote the content.
 
 ### Environment variables
 
@@ -122,7 +166,9 @@ them off explicitly.
 
 `${key}` and `${key:default}` are resolved once, against the final layered values; defaults may nest. `$${` is a
 literal `${`. A missing reference without a default, or a cycle, fails `build()` and lists every problem with the key
-and its source.
+and its source. So do references nested more than 32 deep (a chain of keys and defaults inside defaults count
+alike), a value that would resolve to more than 1 Mi characters, and references that together add more than 4 Mi
+characters: input from a source you don't control can't exhaust the stack or memory.
 
 Values from secret sources (`directory(..)`, and a `ConfigurationSource` whose `secret()` is true) are taken
 literally: a generated password containing `${` is never parsed. Other values can still reference them,
@@ -137,7 +183,7 @@ literally: a generated password containing `${` is never parsed. Other values ca
 | `getInt`, `getLong`, `getDouble`, `getBoolean` | strict; booleans are `true`/`false` only |
 | `getDuration` | `PT30S`, `500ms`, `30s`, `5m`, `2h`, `1d` |
 | `getEnum(key, Type.class)` | case-insensitive, `-` reads as `_` |
-| `getList(key)` | comma-separated, trimmed |
+| `getList(key)` | comma-separated, trimmed; `\,` is a comma inside an item |
 | `get(key, URI::create)` | any type through a converter |
 | `bind(prefix, Record.class)` | `idleTimeout` reads `idle-timeout`, then `idleTimeout`; nested records and `Optional` supported |
 | `subset(prefix)` | the keys under a prefix, prefix removed |

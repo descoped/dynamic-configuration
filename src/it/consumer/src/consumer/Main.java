@@ -17,10 +17,12 @@ public final class Main {
     /**
      * Runs the checks.
      *
-     * @param args {@code module} when started on the module path, {@code classpath} otherwise
+     * @param args {@code module} when started on the module path, {@code classpath} otherwise; then {@code yaml} when
+     *             SnakeYAML Engine is available, {@code no-yaml} when it is not
      */
     public static void main(String[] args) {
         boolean modulePath = args.length > 0 && args[0].equals("module");
+        boolean yaml = args.length > 1 && args[1].equals("yaml");
         check(DynamicConfiguration.class.getModule().isNamed() == modulePath,
                 "library runs as a named module: " + modulePath);
 
@@ -45,7 +47,17 @@ public final class Main {
         }
 
         check(DynamicConfiguration.builder().values(Map.of("k", "v")).build().getList("k").size() == 1, "typed reads");
-        System.out.println("consumer OK (" + (modulePath ? "module path" : "class path") + ")");
+
+        try {
+            DynamicConfiguration fromYaml = DynamicConfiguration.builder().classpath("consumer.yaml").build();
+            check(yaml && "hello from yaml".equals(fromYaml.get("yaml.greeting")), "YAML read with SnakeYAML Engine");
+        } catch (ConfigurationException e) {
+            check(!yaml, "YAML fails only without SnakeYAML Engine: " + e.getMessage());
+            check(e.getMessage().contains("needs org.snakeyaml:snakeyaml-engine"), "error names the dependency: "
+                    + e.getMessage());
+        }
+        System.out.println("consumer OK (" + (modulePath ? "module path" : "class path") + ", "
+                + (yaml ? "with" : "without") + " SnakeYAML Engine)");
     }
 
     private static void check(boolean condition, String what) {

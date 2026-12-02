@@ -214,7 +214,8 @@ public sealed interface DynamicConfiguration permits Snapshot {
     <E extends Enum<E>> E getEnum(String key, Class<E> type, E defaultValue);
 
     /**
-     * Returns a comma-separated list, each element trimmed, empty elements dropped.
+     * Returns a comma-separated list, each element trimmed, empty elements dropped. {@code \\,} is a comma inside an
+     * element (the MicroProfile Config convention), as YAML and JSON lists are written.
      *
      * @param key the key
      * @return an unmodifiable list
@@ -311,9 +312,10 @@ public sealed interface DynamicConfiguration permits Snapshot {
         }
 
         /**
-         * Adds a properties resource from the class path, read as UTF-8 (malformed UTF-8 fails the build). Only the first match on the class path is
-         * read. The thread context class loader is used, falling back to the library's own loader. A missing
-         * resource is skipped.
+         * Adds a resource from the class path, read as UTF-8 (malformed UTF-8 fails the build). A name ending in
+         * {@code .yaml}, {@code .yml} or {@code .json} is read as YAML or JSON (which needs SnakeYAML Engine, see
+         * {@link #file(Path)}); any other as properties. Only the first match on the class path is read. The thread
+         * context class loader is used, falling back to the library's own loader. A missing resource is skipped.
          *
          * <p>On the module path this finds resources outside packages (such as {@code application.properties} at
          * the root of a jar) and in open packages. For a resource in an encapsulated package of the application's
@@ -328,7 +330,8 @@ public sealed interface DynamicConfiguration permits Snapshot {
         }
 
         /**
-         * Adds a properties resource the application located itself, read as UTF-8. Resource lookup in named
+         * Adds a resource the application located itself, read as UTF-8, in the format its name gives (see
+         * {@link #file(Path)}). Resource lookup in named
          * modules is caller-sensitive, so this is how a module hands over a resource from one of its own
          * encapsulated packages: {@code resource(App.class.getResource("app.properties"))}. A {@code null} URL is
          * treated as a missing resource and skipped.
@@ -342,8 +345,16 @@ public sealed interface DynamicConfiguration permits Snapshot {
         }
 
         /**
-         * Adds a properties file, read as UTF-8. A relative path is resolved against the working directory. A
+         * Adds a configuration file, read as UTF-8. A relative path is resolved against the working directory. A
          * missing file is skipped.
+         *
+         * <p>The name gives the format: {@code .yaml} and {@code .yml} are YAML, {@code .json} is JSON, anything else
+         * is properties. YAML and JSON give the same flat keys as properties: nested mappings join their keys with
+         * {@code .}, a list of values is one key with the items joined by {@code ,} (a comma inside an item written
+         * {@code \,}, as {@link DynamicConfiguration#getList(String)} reads it), and a list of mappings gives indexed
+         * keys ({@code servers[0].host}). Reading them needs {@code org.snakeyaml:snakeyaml-engine}, an optional
+         * dependency the application adds (on the module path also {@code requires org.snakeyaml.engine}); without
+         * it, {@link #build()} fails naming it when it finds such a file.
          *
          * @param path the file
          * @return this builder
@@ -354,7 +365,8 @@ public sealed interface DynamicConfiguration permits Snapshot {
         }
 
         /**
-         * Adds a properties file that must exist; {@link #build()} fails if it does not.
+         * Adds a configuration file that must exist, in the format its name gives (see {@link #file(Path)});
+         * {@link #build()} fails if it does not.
          *
          * @param path the file
          * @return this builder

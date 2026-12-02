@@ -13,6 +13,15 @@
   needed at run time.
 - A converter passed to `get(key, converter)` or `get(key, converter, default)` that returns `null` now fails with a
   `ConfigurationException` naming the key and its source, instead of returning `null` into a non-null API.
+- YAML and JSON files: `classpath`, `resource`, `file` and `requiredFile` read `.yaml`, `.yml` and `.json` by
+  name, with the same keys as properties (nested keys joined with `.`, lists of values comma-joined, lists of mappings
+  indexed as `servers[0].host`). Opt in by adding `org.snakeyaml:snakeyaml-engine` (on the module path also
+  `requires org.snakeyaml.engine`); without it nothing changes.
+- `getList` reads `\,` as a comma inside an item (the MicroProfile Config convention). A value that had a backslash
+  right before a comma now reads differently.
+- Robust against input from sources you don't control: references nested more than 32 deep, resolving to more than
+  1 Mi characters, or adding more than 4 Mi in all, now fail `build()` naming the key and source, where 3.0.2 ran out
+  of stack or memory.
 - README: a Kotlin section.
 - Release tags are now `v<version>` (this release: `v3.0.3`); earlier releases keep their tags.
 
