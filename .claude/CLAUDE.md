@@ -16,7 +16,10 @@ configuration library for Java services. Owned by Descoped; designed here, after
   `ConfigurationSource`, `ConfigurationException`). Everything else lives in `io.descoped.config.internal`, which is
   never exported. No deep reflection; users never need `opens`. Record binding uses public reflection only.
 - **One runtime dependency: `slf4j-api`** (`requires`, not `requires transitive`; no slf4j type in the API). Adding a
-  runtime dependency is the owner's decision.
+  runtime dependency is the owner's decision. JSpecify is a compile-only dependency (annotations only, `requires
+  static transitive org.jspecify`): nothing may need it at run time, and no behaviour may depend on its annotations.
+- **Null-marked API.** `io.descoped.config` is `@NullMarked`: nothing in the API is `null` unless annotated
+  `@Nullable` (today only `Builder.resource(URL)`). A value that may be missing is an `Optional`, as `find` returns.
 - **Always the latest stable version** of every library, plugin and action. Pre-releases only on request. Old and
   outdated code and configuration is removed, not carried along.
 - **Immutable snapshot.** `build()` resolves everything once; reads never touch files, the environment or system

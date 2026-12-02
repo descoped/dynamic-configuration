@@ -2,6 +2,7 @@ package io.descoped.config;
 
 import io.descoped.config.internal.Layer;
 import io.descoped.config.internal.Recipe;
+import org.jspecify.annotations.Nullable;
 
 import java.net.URL;
 import java.nio.file.Path;
@@ -77,7 +78,7 @@ public sealed interface DynamicConfiguration permits Snapshot {
      * @param converter converts the text, for example {@code URI::create}
      * @param <T>       the result type
      * @return the converted value
-     * @throws ConfigurationException if the key is missing or the converter fails
+     * @throws ConfigurationException if the key is missing, or the converter fails or returns {@code null}
      */
     <T> T get(String key, Function<String, ? extends T> converter);
 
@@ -89,7 +90,7 @@ public sealed interface DynamicConfiguration permits Snapshot {
      * @param defaultValue returned when no source defines the key
      * @param <T>          the result type
      * @return the converted value or the default
-     * @throws ConfigurationException if the converter fails
+     * @throws ConfigurationException if the converter fails or returns {@code null}
      */
     <T> T get(String key, Function<String, ? extends T> converter, T defaultValue);
 
@@ -302,7 +303,7 @@ public sealed interface DynamicConfiguration permits Snapshot {
 
         private final List<Layer> layers = new ArrayList<>();
         private final Set<String> secretKeys = new LinkedHashSet<>();
-        private List<String> profiles;
+        private @Nullable List<String> profiles;
         private Supplier<Map<String, String>> environment = System::getenv;
         private Supplier<Map<String, String>> systemProperties = Builder::currentSystemProperties;
 
@@ -335,7 +336,7 @@ public sealed interface DynamicConfiguration permits Snapshot {
          * @param url the resource, or {@code null}
          * @return this builder
          */
-        public Builder resource(URL url) {
+        public Builder resource(@Nullable URL url) {
             layers.add(new Layer.Resource(url));
             return this;
         }

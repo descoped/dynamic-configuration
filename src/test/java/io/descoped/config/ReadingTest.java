@@ -102,6 +102,9 @@ class ReadingTest {
         ConfigurationException converter = assertThrows(ConfigurationException.class,
                 () -> config.get("mode", Integer::valueOf));
         assertTrue(converter.getMessage().contains("'mode'"));
+        ConfigurationException nullResult = assertThrows(ConfigurationException.class, () -> config.get("mode", text -> null));
+        assertTrue(nullResult.getMessage().contains("'mode' from values: the converter returned null"), nullResult.getMessage());
+        assertThrows(ConfigurationException.class, () -> config.get("mode", text -> null, "default"));
         assertThrows(ConfigurationException.class, () -> config.getEnum("double", Mode.class));
         assertThrows(ConfigurationException.class, () -> config.getDuration("int"));
     }
