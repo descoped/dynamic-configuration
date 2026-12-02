@@ -80,11 +80,9 @@ Any JDK 17 or newer builds the release; the class files are Java 17 either way. 
 the CHANGELOG section names: the build is reproducible (`project.build.outputTimestamp`), and the JDK's version goes
 into `Build-Jdk-Spec` in the jars, so reproducing them needs the same JDK.
 
-It builds the tag with the profiles `central` and `sign`: the upload guard checks that only the
-jar, POM, sources and Javadoc go up and that the version is not on Central yet (`Central upload guard: ... uploads 16
-files`), every artifact is signed with the GPG key (gpg-agent asks for the passphrase), and the bundle is uploaded to
-the Central Portal. It is not published: the upload waits until the Portal has validated it. The log ends with the
-deployment id and `has been validated`.
+It builds the tag with the profiles `central` and `sign`: every artifact is signed with the GPG key (gpg-agent asks
+for the passphrase), and the bundle is uploaded to the Central Portal. It is not published: the upload waits until the
+Portal has validated it. The log ends with the deployment id and `has been validated`.
 
 ### 3. Publish on Central
 
@@ -112,7 +110,7 @@ Then set the version in the README's install section to the new release, in a pu
   against the monthly file count. First look in the Portal under Deployments: is there a deployment for the version,
   and in what state? Find the cause and fix it. Drop a failed deployment, then run step 2 once more; the tag was
   tested by `release:prepare`, so it can skip the tests (`-DskipTests`). A deployment that is only validated is
-  published or dropped, never uploaded again: the guard cannot see it.
+  published or dropped, never uploaded again.
 - **The upload fails with `401`**: the token was not sent. Check the `central` server and its `repositoryOrigins` in
   `settings.xml`, that the run had `-P secrets`, and that the token is still valid.
 - **A tag was pushed but nothing is published**: fix forward, or delete the tag and revert the release commits, only
