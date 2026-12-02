@@ -4,7 +4,7 @@
 
     <groupId>io.descoped.config</groupId>
     <artifactId>dynamic-configuration</artifactId>
-    <version>3.1.0-SNAPSHOT</version>
+    <version>3.1.0</version>
 
     <name>Dynamic Configuration</name>
     <description>Layered, immutable application configuration for Java modules: properties, YAML and JSON files, secret
@@ -26,7 +26,7 @@
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <!-- Reproducible builds: the timestamp in every jar entry and in the manifest. maven-release-plugin sets it to
              the release time in "prepare release" and again for the next development iteration; never edited by hand. -->
-        <project.build.outputTimestamp>2026-11-22T19:26:49Z</project.build.outputTimestamp>
+        <project.build.outputTimestamp>2026-12-02T22:04:07Z</project.build.outputTimestamp>
 
         <jspecify.version>1.0.1</jspecify.version>
         <slf4j.version>2.0.20</slf4j.version>
@@ -62,7 +62,7 @@
         <connection>scm:git:git://github.com/descoped/dynamic-configuration.git</connection>
         <developerConnection>scm:git:git@github.com:descoped/dynamic-configuration.git</developerConnection>
         <url>https://github.com/descoped/dynamic-configuration</url>
-        <tag>HEAD</tag>
+        <tag>v3.1.0</tag>
     </scm>
 
     <!-- SNAPSHOTs are read from Descoped's public SNAPSHOT repository; Maven Central stays the implicit default for
