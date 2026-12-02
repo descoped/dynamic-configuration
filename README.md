@@ -20,7 +20,8 @@ module path.
 - **Typed access that fails clearly:** numbers, booleans, `Duration`, enums, lists, any type via a converter, and
   binding to records. Errors name the key and where its value came from.
 - **Immutable and thread-safe:** resolved once; `reload()` gives you a new snapshot.
-- **A real JPMS module** (`io.descoped.dynamic.config`) whose only runtime dependency is `slf4j-api`.
+- **A real JPMS module** (`io.descoped.dynamic.config`) whose only runtime dependency is `slf4j-api`. (JSpecify's
+  annotations jar comes along in compile scope, as JSpecify recommends, but nothing uses it at run time.)
 - **Null-marked for Kotlin:** the API is `@NullMarked` ([JSpecify](https://jspecify.dev)), so Kotlin sees real types,
   not platform types (see [Kotlin](#kotlin)).
 
@@ -162,7 +163,8 @@ throws, even with a default: defaults cover *missing*, never *wrong*.
 
 The library is written in Java and used from Kotlin as it is. The API is `@NullMarked`
 ([JSpecify](https://jspecify.dev), annotations only, nothing at run time), so Kotlin sees `String`, not `String!`, and
-the compiler rejects a `null` where the API takes none.
+the compiler rejects a `null` where the API takes none (Kotlin 2.1 and newer; older versions warn unless compiled with
+`-Xjspecify-annotations=strict`). A converter that returns `null` fails at the read, naming the key.
 
 ```kotlin
 val config = DynamicConfiguration.builder()

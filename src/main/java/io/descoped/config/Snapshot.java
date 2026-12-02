@@ -5,6 +5,7 @@ import io.descoped.config.internal.Recipe;
 import io.descoped.config.internal.Resolution;
 import io.descoped.config.internal.Resolver;
 import io.descoped.config.internal.Value;
+import org.jspecify.annotations.Nullable;
 
 import java.time.Duration;
 import java.util.Collections;
@@ -162,8 +163,9 @@ final class Snapshot implements DynamicConfiguration {
     }
 
     private static <T> T convert(Value value, String key, String type, Function<String, ? extends T> parser) {
+        T converted;
         try {
-            return parser.apply(value.text());
+            converted = parser.apply(value.text());
         } catch (RuntimeException e) {
             String message = "Configuration key '" + key + "' from " + value.source()
                     + " is not a valid " + type + ": '" + value.display() + "'";
@@ -174,6 +176,13 @@ final class Snapshot implements DynamicConfiguration {
             }
             throw new ConfigurationException(e.getMessage() == null ? message : message + " (" + e.getMessage() + ")", e);
         }
+        if (converted == null) {
+            // The API is null-marked: a converter written in Java can still return null, which Kotlin would store in a
+            // non-null variable and fail far from here.
+            throw new ConfigurationException("Configuration key '" + key + "' from " + value.source()
+                    + ": the converter returned null");
+        }
+        return converted;
     }
 
     // ---- structure ----------------------------------------------------------------------------------------------
@@ -209,7 +218,7 @@ final class Snapshot implements DynamicConfiguration {
     }
 
     /** The resolved value of a key, with provenance; {@code null} if missing. For {@link RecordBinder}. */
-    Value value(String key) {
+    @Nullable Value value(String key) {
         return values.get(key);
     }
 

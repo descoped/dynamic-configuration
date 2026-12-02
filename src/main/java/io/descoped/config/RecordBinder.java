@@ -2,6 +2,7 @@ package io.descoped.config;
 
 import io.descoped.config.internal.Parsers;
 import io.descoped.config.internal.Value;
+import org.jspecify.annotations.Nullable;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
@@ -26,7 +27,7 @@ final class RecordBinder {
 
     private final Snapshot config;
     private final List<String> problems = new ArrayList<>();
-    private Throwable firstCause;
+    private @Nullable Throwable firstCause;
     private boolean secretInvolved;
 
     private RecordBinder(Snapshot config) {
@@ -49,13 +50,13 @@ final class RecordBinder {
         return type.cast(result);
     }
 
-    private Object bindRecord(String prefix, Class<?> type) {
+    private @Nullable Object bindRecord(String prefix, Class<?> type) {
         if (!type.isRecord()) {
             throw new IllegalArgumentException(type.getName() + " is not a record");
         }
         RecordComponent[] components = type.getRecordComponents();
         Class<?>[] parameterTypes = new Class<?>[components.length];
-        Object[] arguments = new Object[components.length];
+        @Nullable Object[] arguments = new Object[components.length];
         int problemsBefore = problems.size();
         for (int i = 0; i < components.length; i++) {
             RecordComponent component = components[i];
@@ -68,7 +69,7 @@ final class RecordBinder {
         return construct(type, parameterTypes, arguments);
     }
 
-    private Object bindComponent(String prefix, RecordComponent component) {
+    private @Nullable Object bindComponent(String prefix, RecordComponent component) {
         String name = component.getName();
         Class<?> raw = component.getType();
         Type generic = component.getGenericType();
@@ -97,7 +98,7 @@ final class RecordBinder {
         return converted == null ? primitiveDefault(raw) : converted;
     }
 
-    private Object convert(String key, Value value, Class<?> raw, Type generic) {
+    private @Nullable Object convert(String key, Value value, Class<?> raw, Type generic) {
         Function<String, ?> parser = parser(raw, generic);
         if (parser == null) {
             problems.add("unsupported type " + generic.getTypeName() + " for key '" + key + "'");
@@ -129,7 +130,7 @@ final class RecordBinder {
             Map.entry(URI.class, URI::create));
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static Function<String, ?> parser(Class<?> raw, Type generic) {
+    private static @Nullable Function<String, ?> parser(Class<?> raw, Type generic) {
         if (raw == null) {
             return null;
         }
@@ -146,7 +147,7 @@ final class RecordBinder {
         return null;
     }
 
-    private Object construct(Class<?> type, Class<?>[] parameterTypes, Object[] arguments) {
+    private @Nullable Object construct(Class<?> type, Class<?>[] parameterTypes, @Nullable Object[] arguments) {
         try {
             Constructor<?> constructor = type.getDeclaredConstructor(parameterTypes);
             return constructor.newInstance(arguments);
@@ -210,11 +211,11 @@ final class RecordBinder {
                 .toLowerCase(Locale.ROOT);
     }
 
-    private static Type typeArgument(Type type) {
+    private static @Nullable Type typeArgument(Type type) {
         return type instanceof ParameterizedType parameterized ? parameterized.getActualTypeArguments()[0] : Object.class;
     }
 
-    private static Class<?> rawClass(Type type) {
+    private static @Nullable Class<?> rawClass(@Nullable Type type) {
         if (type instanceof Class<?> c) {
             return c;
         }
@@ -224,7 +225,7 @@ final class RecordBinder {
         return null;
     }
 
-    private static Object primitiveDefault(Class<?> type) {
+    private static @Nullable Object primitiveDefault(Class<?> type) {
         if (!type.isPrimitive()) {
             return null;
         }
