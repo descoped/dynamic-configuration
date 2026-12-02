@@ -20,8 +20,9 @@ module path.
 - **Typed access that fails clearly:** numbers, booleans, `Duration`, enums, lists, any type via a converter, and
   binding to records. Errors name the key and where its value came from.
 - **Immutable and thread-safe:** resolved once; `reload()` gives you a new snapshot.
-- **A real JPMS module** (`io.descoped.dynamic.config`) whose only runtime dependency is `slf4j-api`. (JSpecify's
-  annotations jar comes along in compile scope, as JSpecify recommends, but nothing uses it at run time.)
+- **A real JPMS module** (`io.descoped.dynamic.config`) whose only runtime dependency is `slf4j-api`. SnakeYAML Engine
+  is optional, for YAML and JSON files (see [YAML and JSON](#yaml-and-json)). (JSpecify's annotations jar comes along
+  in compile scope, as JSpecify recommends, but nothing uses it at run time.)
 - **Null-marked for Kotlin:** the API is `@NullMarked` ([JSpecify](https://jspecify.dev)), so Kotlin sees real types,
   not platform types (see [Kotlin](#kotlin)).
 
