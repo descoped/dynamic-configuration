@@ -22,7 +22,7 @@ A release is these things, in this order:
 
 1. **Maven Central**: `io.descoped.config:dynamic-configuration` (one jar), with sources, Javadoc and GPG signatures. Signed and uploaded from the owner's
    machine; CI never publishes to Central.
-2. **The GitHub release** for the tag `v<version>`, for example `v3.0.3`, with the version's section of
+2. **The GitHub release** for the tag `v<version>`, for example `v3.1.0`, with the version's section of
    `CHANGELOG.md` as its notes. The `Release` workflow publishes it once the version is on Central.
 
 The tag is the version with a `v`. Earlier releases keep their tags: `2.0.0` to `3.0.2` without the `v` (and the older `v0.1` to `v0.4`).
@@ -49,7 +49,7 @@ The tag is the version with a `v`. Earlier releases keep their tags: `2.0.0` to 
 ./mvnw release:prepare
 ```
 
-It asks for the release version (`3.0.3`), the tag (`v3.0.3`) and the next development version.
+It asks for the release version (`3.1.0`), the tag (`v3.1.0`) and the next development version.
 It builds and tests, commits the release version, tags it, commits the next SNAPSHOT and pushes both commits and the
 tag to `master` (a protected `master` needs a bypass for the owner). The tag push runs CI on the tag.
 Then `./mvnw release:clean` removes the files it leaves (`release.properties`, `pom.xml.releaseBackup`).
@@ -58,10 +58,10 @@ Then `./mvnw release:clean` removes the files it leaves (`release.properties`, `
 
 ```sh
 java -version
-git worktree add ../dynamic-configuration-v3.0.3 v3.0.3
-cd ../dynamic-configuration-v3.0.3
+git worktree add ../dynamic-configuration-v3.1.0 v3.1.0
+cd ../dynamic-configuration-v3.1.0
 ./mvnw -P central,sign,secrets deploy
-cd - && git worktree remove ../dynamic-configuration-v3.0.3
+cd - && git worktree remove ../dynamic-configuration-v3.1.0
 ```
 
 Never `release:perform`: for its forked build it writes the settings, with the Portal token in plain text, to a
@@ -87,12 +87,12 @@ Central can never be changed or removed. It is on `repo1.maven.org` after it is 
 ### 4. Publish the GitHub release
 
 ```sh
-gh workflow run release.yml -f version=3.0.3
+gh workflow run release.yml -f version=3.1.0
 gh run watch
 ```
 
 It checks that the version is on Maven Central (and stops if it is not yet: run it again later), takes the section
-`## 3.0.3` of `CHANGELOG.md` at the tag as the notes, and publishes the release `v3.0.3`.
+`## 3.1.0` of `CHANGELOG.md` at the tag as the notes, and publishes the release `v3.1.0`.
 
 Then set the version in the README's install section to the new release, in a pull request.
 

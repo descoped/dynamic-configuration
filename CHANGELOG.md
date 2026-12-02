@@ -5,7 +5,10 @@
      anything. Merge the section in a pull request before release:prepare, so the tag holds it. Each section names
      the JDK the release is built on. -->
 
-## 3.0.3
+## 3.1.0
+
+YAML and JSON configuration files (opt-in), a null-marked API for Kotlin, and robustness against configuration from
+sources you don't control. Built on JDK 27.0.1 (`openjdk version "27.0.1.0.3"`).
 
 - The API is null-marked ([JSpecify](https://jspecify.dev) `@NullMarked`; the only nullable parameter is
   `Builder.resource(URL)`). Kotlin sees non-null types instead of platform types, and a Kotlin call that passes `null`
@@ -23,7 +26,7 @@
   1 Mi characters, or adding more than 4 Mi in all, now fail `build()` naming the key and source, where 3.0.2 ran out
   of stack or memory.
 - README: a Kotlin section.
-- Release tags are now `v<version>` (this release: `v3.0.3`); earlier releases keep their tags.
+- Release tags are now `v<version>` (this release: `v3.1.0`); earlier releases keep their tags.
 
 ## 3.0.2
 
