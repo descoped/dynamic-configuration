@@ -136,7 +136,8 @@
         <!-- Active only in IntelliJ's Maven import (it sets idea.version), whose test runs take Surefire's argLine.
              Tests run inside the module; IntelliJ runs JUnit as named modules, which need to open the module and be
              read by it, and resolves only required modules, so the optional SnakeYAML is added. Surefire does all
-             three by itself, with JUnit on the class path, where these would only warn. -->
+             three by itself, with JUnit on the class path, where these would only warn. The module name must match
+             module-info.java. -->
         <profile>
             <id>intellij</id>
             <activation>
