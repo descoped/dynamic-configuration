@@ -178,18 +178,31 @@ throws, even with a default: defaults cover *missing*, never *wrong*.
 SNAPSHOTs are published to Descoped's public SNAPSHOT repository, https://maven.descoped.io/, never to Maven Central:
 every change merged to `master` as `X.Y.Z-SNAPSHOT` (the next version, for example `3.0.3-SNAPSHOT`), and a branch on
 request as `X.Y.Z-<branch>-SNAPSHOT`. Depend on `X.Y.Z-SNAPSHOT`, never on a timestamped build: older builds are
-deleted after 14 days, and a branch SNAPSHOT 30 days after its last build. Add the repository:
+deleted after 14 days, and a branch SNAPSHOT 30 days after its last build. Put the `<repository>` element below in
+your POM's `<repositories>`, or the whole profile in your `~/.m2/settings.xml`:
 
 ```xml
-<repositories>
-    <repository>
+<profiles>
+    <profile>
         <id>descoped-snapshots-public</id>
-        <url>https://maven.descoped.io/</url>
-        <releases><enabled>false</enabled></releases>
-        <snapshots><enabled>true</enabled></snapshots>
-    </repository>
-</repositories>
+        <repositories>
+            <repository>
+                <id>descoped-snapshots-public</id>
+                <url>https://maven.descoped.io/</url>
+                <releases>
+                    <enabled>false</enabled>
+                </releases>
+            </repository>
+        </repositories>
+    </profile>
+</profiles>
+<!-- activeProfiles, not activeByDefault: activeByDefault turns off whenever another profile is activated with -P. -->
+<activeProfiles>
+    <activeProfile>descoped-snapshots-public</activeProfile>
+</activeProfiles>
 ```
+
+Never give it the id `descoped-snapshots`: in CI that server holds the publishing token.
 
 ## Building
 
@@ -207,13 +220,15 @@ Builds are reproducible: the same tag gives byte-for-byte the same jar, sources 
 release against Maven Central:
 
 ```bash
-git checkout 3.0.1 && ./mvnw -P central package -DskipTests
-shasum -a 256 target/*.jar
+git checkout v3.0.3 && ./mvnw -P central package -DskipTests     # tags before 3.0.3 have no v: 3.0.1, 3.0.2
+shasum -a 1 target/*.jar
 ```
 
-Build with the same major JDK as `Build-Jdk-Spec` in the released jar's `META-INF/MANIFEST.MF`, then compare with the
-`.sha256` files next to each jar on `repo1.maven.org`. The `.asc` signatures cannot be reproduced; check them with
-`gpg --verify`. Releases before 3.0.1 were not built reproducibly.
+Build with the JDK the release's `CHANGELOG.md` section names (its major version is `Build-Jdk-Spec` in the
+released jar's `META-INF/MANIFEST.MF`), then compare with the `.sha1` files next to each jar on `repo1.maven.org`.
+The `.asc` signatures cannot be reproduced; check them with `gpg --verify`. Releases before 3.0.1 were not built
+reproducibly.
 
 CI builds and tests every pull request on JDK 17, the baseline, in one job; every merge to `master` also runs coverage
-and SonarCloud and publishes a SNAPSHOT to maven.descoped.io. Releases are published to Maven Central by hand.
+and SonarCloud and publishes a SNAPSHOT to maven.descoped.io. Releases are published to Maven Central by hand:
+[docs/releasing.md](docs/releasing.md). What changed in each release: [CHANGELOG.md](CHANGELOG.md).

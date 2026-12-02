@@ -5,7 +5,6 @@
     <groupId>io.descoped.config</groupId>
     <artifactId>dynamic-configuration</artifactId>
     <version>3.0.3-SNAPSHOT</version>
-    <packaging>jar</packaging>
 
     <name>Dynamic Configuration</name>
     <description>Layered, immutable application configuration for Java modules: properties files, secret files,
@@ -13,6 +12,11 @@
     </description>
     <url>https://github.com/descoped/dynamic-configuration</url>
     <inceptionYear>2018</inceptionYear>
+
+    <organization>
+        <name>Descoped</name>
+        <url>https://descoped.io</url>
+    </organization>
 
     <properties>
         <java.version>17</java.version>
@@ -39,6 +43,8 @@
             <name>Ove Ranheim</name>
             <email>ove.ranheim@gmail.com</email>
             <url>https://www.linkedin.com/in/overanheim/</url>
+            <organization>Descoped</organization>
+            <organizationUrl>https://descoped.io</organizationUrl>
         </developer>
     </developers>
 
@@ -52,7 +58,7 @@
     <scm>
         <connection>scm:git:git://github.com/descoped/dynamic-configuration.git</connection>
         <developerConnection>scm:git:git@github.com:descoped/dynamic-configuration.git</developerConnection>
-        <url>https://github.com/descoped/dynamic-configuration/tree/master</url>
+        <url>https://github.com/descoped/dynamic-configuration</url>
         <tag>HEAD</tag>
     </scm>
 
@@ -65,9 +71,6 @@
             <releases>
                 <enabled>false</enabled>
             </releases>
-            <snapshots>
-                <enabled>true</enabled>
-            </snapshots>
         </repository>
     </repositories>
 
@@ -108,15 +111,86 @@
     </dependencies>
 
     <profiles>
-        <!-- Releases to Maven Central through the Central Portal; never a SNAPSHOT (the enforcer execution
-             only-releases-to-central stops one at validate).
-             Release (Ove approves each one): ./mvnw release:prepare release:perform -P secrets
-             (releaseProfiles adds central,sign). A release is uploaded with autoPublish=false and published by hand
-             in the Portal. -->
+        <!-- Releases to Maven Central only: the enforcer stops a SNAPSHOT at validate, the upload guard stops anything but the
+             allowed files and a version already on Central, then central-publishing-maven-plugin uploads the bundle to the
+             Portal and waits until it is validated. Nothing is public until Ove presses Publish in the Portal. The defaults
+             publishingServerId `central` (the server in ~/.m2/settings.xml) and waitUntil validated are not written here.
+             The steps: docs/releasing.md. -->
         <profile>
             <id>central</id>
             <build>
                 <plugins>
+                    <!-- The Central file budget: only the jar, the POM, sources and Javadoc are ever uploaded, and never a
+                         version that is already on Central. GMavenPlus is a build plugin only: nothing reaches the published
+                         jar or its dependencies. The script holds no dollar-brace expressions, because Maven interpolates the
+                         script text before Groovy runs it; strings are joined with +, and no line starts with +.
+                         <phase>verify</phase> is needed: the execute goal has no default phase. The steps: docs/releasing.md. -->
+                    <plugin>
+                        <groupId>org.codehaus.gmavenplus</groupId>
+                        <artifactId>gmavenplus-plugin</artifactId>
+                        <version>5.1.0</version>
+                        <executions>
+                            <execution>
+                                <id>central-upload-guard</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>execute</goal>
+                                </goals>
+                                <configuration>
+                                    <scripts>
+                                        <script><![CDATA[
+def fail = { String why -> throw new org.apache.maven.plugin.MojoFailureException('Central upload guard: ' + why) }
+def id = project.groupId + ':' + project.artifactId + ':' + project.version
+// SNAPSHOTs go to maven.descoped.io only. The enforcer stops them at validate; this holds without it.
+if (project.version.endsWith('-SNAPSHOT')) {
+    fail(id + ' is a SNAPSHOT; SNAPSHOTs go to maven.descoped.io only, never to Central')
+}
+def central = project.buildPlugins.find { it.artifactId == 'central-publishing-maven-plugin' }
+def excluded = central?.configuration?.getChild('excludeArtifacts')?.children?.collect { it.value } ?: []
+if (project.artifactId in excluded) {
+    log.info('Central upload guard: ' + project.artifactId + ' is not in the bundle (excludeArtifacts)')
+    return
+}
+// What each packaging may attach besides its main file and POM; signatures (.asc) are added by maven-gpg-plugin.
+def allowed = [pom: [], jar: ['sources:jar', 'javadoc:jar']][project.packaging]
+if (allowed == null) {
+    fail('packaging ' + project.packaging + ' of ' + id + ' is not published to Central')
+}
+def attached = project.attachedArtifacts.findAll { !it.file.name.endsWith('.asc') }
+        .collect { (it.classifier ?: '') + ':' + it.artifactHandler.extension }.sort()
+if (attached != allowed.sort()) {
+    fail(id + ' attaches ' + attached + '; only ' + allowed + ' may go to Central')
+}
+def url = 'https://repo1.maven.org/maven2/' + project.groupId.replace('.', '/') + '/' + project.artifactId + '/' +
+        project.version + '/' + project.artifactId + '-' + project.version + '.pom'
+def connection = new URL(url).openConnection()
+connection.requestMethod = 'HEAD'
+connection.connectTimeout = 10000
+connection.readTimeout = 10000
+int status = connection.responseCode
+if (status == 200) {
+    fail(id + ' is already on Maven Central')
+}
+if (status != 404) {
+    fail('repo1.maven.org answered ' + status + ' for ' + url + '; cannot tell whether ' + id + ' is published')
+}
+// Each artifact goes up with its .asc, .md5 and .sha1; a pom module's only file is its POM.
+int artifacts = allowed.size() + (project.packaging == 'pom' ? 1 : 2)
+log.info('Central upload guard: ' + id + ' uploads ' + (artifacts * 4) + ' files')
+                                        ]]></script>
+                                    </scripts>
+                                </configuration>
+                            </execution>
+                        </executions>
+                        <dependencies>
+                            <dependency>
+                                <groupId>org.apache.groovy</groupId>
+                                <artifactId>groovy</artifactId>
+                                <version>6.0.1</version>
+                                <scope>runtime</scope>
+                            </dependency>
+                        </dependencies>
+                    </plugin>
                     <plugin>
                         <groupId>org.apache.maven.plugins</groupId>
                         <artifactId>maven-enforcer-plugin</artifactId>
@@ -169,16 +243,20 @@
                         <version>0.12.0</version>
                         <extensions>true</extensions>
                         <configuration>
-                            <publishingServerId>central</publishingServerId>
+                            <!-- MD5 and SHA-1 only, the checksums Central requires: the default (all) adds SHA-256 and SHA-512,
+                                 two more files per artifact on the namespace's monthly file count. -->
+                            <checksums>required</checksums>
+                            <!-- false is the default, written on purpose: a release is published only when Ove presses
+                                 Publish in the Portal, and no plugin update may change that unnoticed. -->
                             <autoPublish>false</autoPublish>
-                            <waitUntil>validated</waitUntil>
                         </configuration>
                     </plugin>
                 </plugins>
             </build>
         </profile>
 
-        <!-- Signing, required by Central for releases. gpg's default-key signs (see ~/.m2/NOTES.md). -->
+        <!-- Central requires a signature on every file. gpg signs with its default-key (see ~/.m2/NOTES.md);
+             maven-gpg-plugin's sign goal runs at verify by default. -->
         <profile>
             <id>sign</id>
             <build>
@@ -190,7 +268,6 @@
                         <executions>
                             <execution>
                                 <id>sign-artifacts</id>
-                                <phase>verify</phase>
                                 <goals>
                                     <goal>sign</goal>
                                 </goals>
@@ -345,13 +422,12 @@
             </plugin>
 
             <plugin>
+                <!-- release:prepare only: release:perform is never used (see docs/releasing.md). -->
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-release-plugin</artifactId>
                 <version>3.3.1</version>
                 <configuration>
-                    <tagNameFormat>@{project.version}</tagNameFormat>
-                    <releaseProfiles>central,sign</releaseProfiles>
-                    <goals>deploy</goals>
+                    <tagNameFormat>v@{project.version}</tagNameFormat>
                 </configuration>
             </plugin>
 
@@ -370,8 +446,11 @@
                                 <requireJavaVersion>
                                     <version>${java.version}</version>
                                 </requireJavaVersion>
+                                <!-- central-publishing-maven-plugin does not work on Maven 4 (Central's documentation). The upper
+                                     bound 4.0.0-alpha also refuses Maven 4's alphas, betas and release candidates, which [,4)
+                                     lets through. -->
                                 <requireMavenVersion>
-                                    <version>[3.6.3,4)</version>
+                                    <version>[3.6.3,4.0.0-alpha)</version>
                                 </requireMavenVersion>
                             </rules>
                         </configuration>

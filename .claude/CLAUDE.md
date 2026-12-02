@@ -30,14 +30,9 @@ configuration library for Java services. Owned by Descoped; designed here, after
   escapes fail, never replaced silently). A default covers a missing value, never a malformed one.
 - `DynamicConfiguration` is sealed; its only implementation is the package-private `Snapshot` in the same package
   (a sealed type on the class path requires its permitted subclasses in the same package).
-- **Publishing.** Nothing but a release goes to Maven Central, through the Central Portal (profiles `central,sign`),
-  by hand and only with the owner's approval; the `central` profile's enforcer execution `only-releases-to-central`
-  refuses a SNAPSHOT at `validate`. CI publishes nothing to Maven Central.
-- **SNAPSHOTs.** SNAPSHOTs go only to maven.descoped.io (Descoped's AWS CodeArtifact), from CI's `snapshot` job: on a
-  push to master, or by `workflow_dispatch` on a branch as `X.Y.Z-<branch>-SNAPSHOT`. The job names the target on its
-  command line (`-DaltSnapshotDeploymentRepository`), and the POM has no `distributionManagement` at all: that is
-  what makes a release version fail to deploy there. Never add one. No AWS account ID or CodeArtifact endpoint in
-  any public file (POM, workflow, deployed POM, CI log).
+- **Publishing.** Releases only by the owner, to Maven Central; SNAPSHOTs only from CI to maven.descoped.io. Never
+  add `<distributionManagement>`, and no AWS account ID or CodeArtifact endpoint in any public file (POM, workflow,
+  deployed POM, CI log). How: [releasing](../docs/releasing.md).
 
 ## Commands
 
