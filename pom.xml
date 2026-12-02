@@ -150,8 +150,9 @@
             </properties>
         </profile>
         <!-- Releases to Maven Central only: the enforcer stops a SNAPSHOT at validate, then central-publishing-maven-plugin
-             uploads the bundle to the Portal and waits until it is validated. Nothing is public until Ove presses Publish in the Portal. The defaults
-             publishingServerId `central` (the server in ~/.m2/settings.xml) and waitUntil validated are not written here.
+             uploads the bundle to the Portal and waits until it is validated. Nothing is public until Ove presses Publish
+             in the Portal. The defaults publishingServerId `central` (the server in ~/.m2/settings.xml) and waitUntil
+             validated are not written here.
              The steps: docs/releasing.md. -->
         <profile>
             <id>central</id>
