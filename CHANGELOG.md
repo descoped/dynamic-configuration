@@ -20,6 +20,8 @@ sources you don't control. Built on JDK 27.0.1 (`openjdk version "27.0.1.0.3"`).
   name, with the same keys as properties (nested keys joined with `.`, lists of values comma-joined, lists of mappings
   indexed as `servers[0].host`). Opt in by adding `org.snakeyaml:snakeyaml-engine` (on the module path also
   `requires org.snakeyaml.engine`); without it nothing changes.
+- `Builder.withEnvironment(Map)` and `Builder.withSystemProperties(Map)` read environment variables and system
+  properties from a map instead of the process, so the overrides of a configuration can be tested.
 - `getList` reads `\,` as a comma inside an item (the MicroProfile Config convention). A value that had a backslash
   right before a comma now reads differently.
 - Robust against input from sources you don't control: references nested more than 32 deep, resolving to more than

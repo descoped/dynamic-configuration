@@ -1,4 +1,7 @@
-package io.descoped.config;
+package io.descoped.config.test;
+
+import io.descoped.config.ConfigurationException;
+import io.descoped.config.DynamicConfiguration;
 
 import org.junit.jupiter.api.Test;
 
@@ -139,11 +142,15 @@ class RecordBindingTest {
         assertTrue(e.getMessage().contains("unsupported type java.lang.Object"), e.getMessage());
     }
 
+    public record Names(String idleTimeout, String urlPath, String URLPath, String max2X, String host) {
+    }
+
     @Test
-    void kebabCase() {
-        assertEquals("idle-timeout", RecordBinder.kebab("idleTimeout"));
-        assertEquals("url-path", RecordBinder.kebab("URLPath"));
-        assertEquals("max2-x", RecordBinder.kebab("max2X"));
-        assertEquals("host", RecordBinder.kebab("host"));
+    void componentsReadTheirKebabCaseKeys() {
+        DynamicConfiguration config = DynamicConfiguration.builder()
+                .values(Map.of("n.idle-timeout", "a", "n.url-path", "b", "n.max2-x", "c", "n.host", "d"))
+                .build();
+        Names names = config.bind("n", Names.class);
+        assertEquals(new Names("a", "b", "b", "c", "d"), names);
     }
 }

@@ -1,4 +1,7 @@
-package io.descoped.config;
+package io.descoped.config.test;
+
+import io.descoped.config.ConfigurationException;
+import io.descoped.config.DynamicConfiguration;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -18,8 +21,8 @@ class OverridesTest {
 
     private static DynamicConfiguration.Builder base(Map<String, String> env, Map<String, String> props) {
         return DynamicConfiguration.builder()
-                .environmentProvider(() -> env)
-                .systemPropertiesProvider(() -> props)
+                .withEnvironment(env)
+                .withSystemProperties(props)
                 .profiles();
     }
 

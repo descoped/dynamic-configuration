@@ -1,4 +1,8 @@
-package io.descoped.config;
+package io.descoped.config.test;
+
+import io.descoped.config.ConfigurationException;
+import io.descoped.config.ConfigurationSource;
+import io.descoped.config.DynamicConfiguration;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -82,13 +86,13 @@ class SourcesTest {
     }
 
     @Test
-    void resourceUrlReadsFromEncapsulatedPackageAndNullIsMissing() {
+    void resourceUrlReadsFromAPackageAndNullIsMissing() {
         DynamicConfiguration config = DynamicConfiguration.builder()
                 .resource(SourcesTest.class.getResource("packaged.properties"))
                 .resource(null)
                 .build();
 
-        assertEquals("from encapsulated package", config.get("packaged"));
+        assertEquals("from a package", config.get("packaged"));
         assertTrue(config.sourceOf("packaged").orElseThrow().startsWith("resource "));
     }
 
