@@ -20,7 +20,9 @@ module path.
 - **Typed access that fails clearly:** numbers, booleans, `Duration`, enums, lists, any type via a converter, and
   binding to records. Errors name the key and where its value came from.
 - **Immutable and thread-safe:** resolved once; `reload()` gives you a new snapshot.
-- **A real JPMS module** (`io.descoped.dynamic.config`) whose only dependency is `slf4j-api`.
+- **A real JPMS module** (`io.descoped.dynamic.config`) whose only runtime dependency is `slf4j-api`.
+- **Null-marked for Kotlin:** the API is `@NullMarked` ([JSpecify](https://jspecify.dev)), so Kotlin sees real types,
+  not platform types (see [Kotlin](#kotlin)).
 
 ## Usage
 
@@ -155,6 +157,47 @@ throws, even with a default: defaults cover *missing*, never *wrong*.
   references a secret.
 - Logging is slf4j at DEBUG: which sources were loaded and how many keys each had, which were not found, which keys
   were overridden. Values are never logged.
+
+## Kotlin
+
+The library is written in Java and used from Kotlin as it is. The API is `@NullMarked`
+([JSpecify](https://jspecify.dev), annotations only, nothing at run time), so Kotlin sees `String`, not `String!`, and
+the compiler rejects a `null` where the API takes none.
+
+```kotlin
+val config = DynamicConfiguration.builder()
+    .classpath("application.properties")
+    .environment("MYAPP_")
+    .build()
+
+val host: String = config["server.host"]                 // Java's get(key) is Kotlin's index operator
+val mode = config["server.mode", "fast"]                  // with a default
+val home = config["server.home", URI::create]             // any type through a converter
+val port = config.getInt("server.port", 8080)
+val proxy: String? = config.find("server.proxy").getOrNull()   // kotlin.jvm.optionals.getOrNull
+```
+
+Binding needs a record, which in Kotlin is a `@JvmRecord data class` (JVM target 16 or newer):
+
+```kotlin
+@JvmRecord
+data class Server(val host: String, val port: Int, val timeout: Duration, val proxy: Optional<URI>)
+
+val server = config.bind("server", Server::class.java)
+```
+
+- A plain `data class` is not a record ("is not a record").
+- Default arguments (`val port: Int = 8080`) and nullable properties (`val proxy: URI?`) do not make a component
+  optional: a missing key fails ("missing key"). Use `Optional<T>` for an optional component, or a typed getter with a
+  default.
+- Durations are `java.time.Duration`; `kotlin.time.Duration` compiles to a `long` and does not bind.
+- A reified extension function saves the `::class.java`:
+
+  ```kotlin
+  inline fun <reified R : Record> DynamicConfiguration.bind(prefix: String): R = bind(prefix, R::class.java)
+
+  val server: Server = config.bind("server")
+  ```
 
 ## Migrating from 2.x
 

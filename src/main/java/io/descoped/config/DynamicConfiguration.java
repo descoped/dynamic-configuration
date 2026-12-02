@@ -2,6 +2,7 @@ package io.descoped.config;
 
 import io.descoped.config.internal.Layer;
 import io.descoped.config.internal.Recipe;
+import org.jspecify.annotations.Nullable;
 
 import java.net.URL;
 import java.nio.file.Path;
@@ -335,7 +336,7 @@ public sealed interface DynamicConfiguration permits Snapshot {
          * @param url the resource, or {@code null}
          * @return this builder
          */
-        public Builder resource(URL url) {
+        public Builder resource(@Nullable URL url) {
             layers.add(new Layer.Resource(url));
             return this;
         }

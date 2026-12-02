@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # JPMS consumer smoke test: compiles a small named module against the built library jar and runs it on the module
-# path and on the class path. Run after `./mvnw package`.
+# path and on the class path. Run after `./mvnw package`. JSpecify (the nullness annotations) is on the path only to
+# compile, as Maven and Gradle provide it; no run has it.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../../.." && pwd)
@@ -10,19 +11,23 @@ cd "$root"
 
 version=$(sed -n 's/^version=//p' target/maven-archiver/pom.properties)
 jar="target/dynamic-configuration-$version.jar"
-./mvnw -q -B -ntp dependency:build-classpath -DincludeScope=runtime -Dmdep.outputFile=target/it-runtime-path.txt
+./mvnw -q -B -ntp dependency:build-classpath -DincludeScope=compile -Dmdep.outputFile=target/it-compile-path.txt
+compile=$(cat target/it-compile-path.txt)
+./mvnw -q -B -ntp dependency:build-classpath -DincludeScope=runtime -DexcludeArtifactIds=jspecify \
+    -Dmdep.outputFile=target/it-runtime-path.txt
 deps=$(cat target/it-runtime-path.txt)
+case ":$deps:" in *jspecify*) echo "JSpecify must not be on the run path" >&2; exit 1 ;; esac
 
 rm -rf "$out"
 mkdir -p "$out/classes"
-javac --release 17 -Xlint:all -Werror --module-path "$jar:$deps" -d "$out/classes" $(find "$it/src" -name '*.java')
+javac --release 17 -Xlint:all -Werror --module-path "$jar:$compile" -d "$out/classes" $(find "$it/src" -name '*.java')
 cp -R "$it/resources/." "$out/classes/"
 
 echo "== library module descriptor"
 jar --describe-module --file "$jar"
 
 echo "== jdeps: requires that are missing or unused"
-jdeps --multi-release 17 --module-path "$jar:$deps" --check io.descoped.dynamic.config
+jdeps --multi-release 17 --module-path "$jar:$compile" --check io.descoped.dynamic.config
 
 echo "== module path"
 java --module-path "$jar:$deps:$out/classes" --module consumer/consumer.Main module

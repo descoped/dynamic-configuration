@@ -7,6 +7,11 @@
 
 ## 3.0.3
 
+- The API is null-marked ([JSpecify](https://jspecify.dev) `@NullMarked`; the only nullable parameter is
+  `Builder.resource(URL)`). Kotlin sees non-null types instead of platform types, and a Kotlin call that passes `null`
+  where the API takes none (`config.get("k", null)`) no longer compiles. JSpecify is annotations only and is not
+  needed at run time; Java code and run-time behaviour do not change.
+- README: a Kotlin section.
 - Release tags are now `v<version>` (this release: `v3.0.3`); earlier releases keep their tags.
 
 ## 3.0.2
