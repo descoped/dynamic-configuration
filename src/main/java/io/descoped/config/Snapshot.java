@@ -64,20 +64,27 @@ final class Snapshot implements DynamicConfiguration {
     @Override
     public <T> T get(String key, Function<String, ? extends T> converter) {
         requireConverter(key, converter);
-        T converted = convert(required(key), key, "value", converter);
-        if (converted == null) {
-            throw new ConfigurationException("Configuration key '" + key + "' from " + values.get(key).source()
-                    + " has no value: the converter returned null");
-        }
-        return converted;
+        return converted(required(key), key, converter);
     }
 
     @Override
     public <T> T get(String key, Function<String, ? extends T> converter, T defaultValue) {
         requireConverter(key, converter);
         Value value = lookup(key);
-        T converted = value == null ? null : convert(value, key, "value", converter);
-        return converted == null ? defaultValue : converted;
+        return value == null ? defaultValue : converted(value, key, converter);
+    }
+
+    /**
+     * A value the converter turned into {@code null} is there but not usable, like an enum name that matches no
+     * constant: an error, also when a default is given (a default covers a missing value, never a wrong one).
+     */
+    private static <T> T converted(Value value, String key, Function<String, ? extends T> converter) {
+        T converted = convert(value, key, "value", converter);
+        if (converted == null) {
+            throw new ConfigurationException("Configuration key '" + key + "' from " + value.source()
+                    + " is not a valid value: the converter returned null for it");
+        }
+        return converted;
     }
 
     private static void requireConverter(String key, Function<?, ?> converter) {
@@ -204,7 +211,6 @@ final class Snapshot implements DynamicConfiguration {
             }
             throw new ConfigurationException(e.getMessage() == null ? message : message + " (" + e.getMessage() + ")", e);
         }
-        // null means no value: get(key, converter) reports it, get(key, converter, default) returns the default.
         return converted;
     }
 

@@ -19,8 +19,6 @@ yours. Built on JDK 27.0.1 (`openjdk version "27.0.1.0.3"`).
   - `subset(null)` is empty and `bind(null, type)` reports the record's keys as missing;
   - a `null` converter, enum type or record class, and `requiredFile(null)`, throw `ConfigurationException`.
 - A `null` default is returned as it is: `get(key, null)` is the value or `null`, as in 3.1.0.
-- A converter that returns `null` gives no value: `get(key, converter)` throws `ConfigurationException` (as in 3.1.0),
-  and `get(key, converter, default)` now returns the default instead of throwing.
 - A `ConfigurationSource` that returns a `null` map, or entries with a `null` key or value, no longer fails the build:
   those keys are not there. A source whose `name()` is `null` is named by its class.
 - JSpecify is an optional dependency, and the module `requires static org.jspecify` (no longer `transitive`): it no
@@ -28,7 +26,8 @@ yours. Built on JDK 27.0.1 (`openjdk version "27.0.1.0.3"`).
   JSpecify no longer fails with `module not found: org.jspecify`. If your own code uses JSpecify's annotations, declare
   the dependency yourself. Kotlin still sees the API's nullness: it reads the annotations from the class files.
 - For Kotlin, nothing changes: the declared types are as in 3.1.0, and the compiler still refuses a `String?` where
-  the API takes a `String`. The builder's inputs are now `@Nullable`, so Kotlin may pass `null` there too.
+  the API takes a `String`. The builder's inputs (including the names given to `profiles` and `secret`) are now
+  `@Nullable`, so Kotlin may pass `null` there too.
 
 ## 3.1.0
 

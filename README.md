@@ -224,7 +224,7 @@ The library is Java first: `null` means "not there", as in `Map.get` and `System
 | `find(null)`, `sourceOf(null)` | empty |
 | `get(null)`, `getInt(null)`, ... | `ConfigurationException`: missing key |
 | `get(null, "x")`, `get("missing", null)` | `"x"`; `null` (a `null` default is returned as it is) |
-| a converter that returns `null` | no value: `get(key, converter)` throws, `get(key, converter, default)` returns the default |
+| a converter that returns `null` for a value that is there | `ConfigurationException`, also with a default: a default covers a missing value, never a wrong one |
 | `subset(null)`, `bind(null, Server.class)` | no keys: an empty subset; `bind` reports the missing keys |
 | `value("k", null)`, `values(map)` with `null` entries, `file(null)`, `directory(null)`, `classpath(null)`, `resource(null)`, `source(null)` | nothing added |
 | `environment(null)`, `systemProperties(null)` | no prefix |
@@ -239,7 +239,8 @@ The library is written in Java and used from Kotlin as it is. The API is `@NullM
 ([JSpecify](https://jspecify.dev); Kotlin reads the annotations from the class files, no jar needed), so Kotlin sees
 `String`, not `String!`, and the compiler rejects a `null` where the API takes none (Kotlin 2.1 and newer; older
 versions warn unless compiled with `-Xjspecify-annotations=strict`). This needs no JSpecify dependency in your project;
-add one only to use its annotations in your own code. A converter that returns `null` gives no value, as from Java.
+add one only to use its annotations in your own code. A converter that returns `null` fails at the read, naming the
+key.
 
 ```kotlin
 val config = DynamicConfiguration.builder()

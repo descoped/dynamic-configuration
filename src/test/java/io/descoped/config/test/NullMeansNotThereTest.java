@@ -4,6 +4,7 @@ import io.descoped.config.ConfigurationException;
 import io.descoped.config.ConfigurationSource;
 import io.descoped.config.DynamicConfiguration;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -66,12 +67,17 @@ class NullMeansNotThereTest {
     }
 
     @Test
-    void aConverterThatReturnsNullGivesNoValue() {
-        assertEquals("default", config.get("name", text -> null, "default"));
-        assertNull(config.get("name", text -> null, null));
-        ConfigurationException e = assertThrows(ConfigurationException.class, () -> config.get("name", text -> null));
-        assertTrue(e.getMessage().contains("'name' from values has no value: the converter returned null"),
-                e.getMessage());
+    void aConverterThatReturnsNullForAValueThatIsThereIsAnError() {
+        // A lookup converter returns null for a mistyped value: a default must not hide the typo.
+        Function<String, Mode> lookup = text -> Map.of("on", Mode.ON).get(text);
+        DynamicConfiguration typo = DynamicConfiguration.builder().value("mode", "onn").build();
+        List<Executable> reads = List.of(() -> typo.get("mode", lookup), () -> typo.get("mode", lookup, Mode.ON));
+        for (Executable read : reads) {
+            ConfigurationException e = assertThrows(ConfigurationException.class, read);
+            assertTrue(e.getMessage().contains("'mode' from values is not a valid value: the converter returned null"),
+                    e.getMessage());
+        }
+        assertEquals(Mode.ON, typo.get("missing", lookup, Mode.ON));
     }
 
     @Test
@@ -155,6 +161,30 @@ class NullMeansNotThereTest {
         assertEquals("vault", built.sourceOf("kept").orElseThrow());
         assertTrue(built.sourceOf("n").orElseThrow().startsWith(NullMeansNotThereTest.class.getName()),
                 built.sourceOf("n").orElseThrow());
+    }
+
+    @Test
+    void anUnnamedSecretSourceIsMaskedUnderItsClassName() {
+        ConfigurationSource unnamed = new ConfigurationSource() {
+            @Override
+            public String name() {
+                return null;
+            }
+
+            @Override
+            public Map<String, String> load() {
+                return Map.of("db.password", "hunter2");
+            }
+
+            @Override
+            public boolean secret() {
+                return true;
+            }
+        };
+        DynamicConfiguration built = DynamicConfiguration.builder().source(unnamed).build();
+        String description = built.describe();
+        assertTrue(description.contains("db.password = ****  [" + unnamed.getClass().getName() + "]"), description);
+        assertTrue(!description.contains("hunter2"), description);
     }
 
     /**

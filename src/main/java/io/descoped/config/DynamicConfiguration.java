@@ -34,7 +34,8 @@ import java.util.function.Supplier;
  *
  * <p>{@code null} means "not there", and nothing throws {@link NullPointerException}: a {@code null} key is a key no
  * source defines, a {@code null} default is returned as it is ({@code get(key, null)} is the value or {@code null}),
- * a converter that returns {@code null} gives no value, and a {@code null} given to the {@link Builder} adds nothing.
+ * and a {@code null} given to the {@link Builder} adds nothing. A converter that returns {@code null} for a value
+ * that is there is an error, as a malformed value is.
  * Kotlin sees the declared types, which are non-null unless marked: its compiler keeps {@code null} out.
  *
  * <p>This interface is sealed: the library's snapshot is the only implementation. Tests build real configurations
@@ -84,8 +85,8 @@ public sealed interface DynamicConfiguration permits Snapshot {
      * @param converter converts the text, for example {@code URI::create}
      * @param <T>       the result type
      * @return the converted value
-     * @throws ConfigurationException if the key is missing, the converter fails or returns {@code null} (no value),
-     *                                or no converter is given
+     * @throws ConfigurationException if the key is missing, the converter fails or returns {@code null}, or no
+     *                                converter is given
      */
     <T> T get(String key, Function<String, ? extends T> converter);
 
@@ -94,11 +95,10 @@ public sealed interface DynamicConfiguration permits Snapshot {
      *
      * @param key          the key
      * @param converter    converts the text, for example {@code URI::create}
-     * @param defaultValue returned when no source defines the key or the converter returns {@code null}; from Java
-     *                     it may be {@code null}
+     * @param defaultValue returned when no source defines the key; from Java it may be {@code null}
      * @param <T>          the result type
      * @return the converted value or the default
-     * @throws ConfigurationException if the converter fails, or no converter is given
+     * @throws ConfigurationException if the converter fails or returns {@code null}, or no converter is given
      */
     <T> T get(String key, Function<String, ? extends T> converter, T defaultValue);
 
@@ -355,7 +355,9 @@ public sealed interface DynamicConfiguration permits Snapshot {
          * @return this builder
          */
         public Builder resource(@Nullable URL url) {
-            layers.add(new Layer.Resource(url));
+            if (url != null) {
+                layers.add(new Layer.Resource(url));
+            }
             return this;
         }
 
@@ -534,7 +536,7 @@ public sealed interface DynamicConfiguration permits Snapshot {
          * @return this builder
          * @throws IllegalArgumentException if a name is blank
          */
-        public Builder profiles(String... names) {
+        public Builder profiles(@Nullable String... names) {
             if (names == null) {
                 return this;
             }
@@ -556,7 +558,7 @@ public sealed interface DynamicConfiguration permits Snapshot {
          * @param keys the keys; {@code null} ones are not there
          * @return this builder
          */
-        public Builder secret(String... keys) {
+        public Builder secret(@Nullable String... keys) {
             if (keys != null) {
                 Arrays.stream(keys).filter(Objects::nonNull).forEach(secretKeys::add);
             }
