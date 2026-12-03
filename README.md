@@ -255,6 +255,10 @@ val port = config.getInt("server.port", 8080)
 val proxy: String? = config.find("server.proxy").getOrNull()   // kotlin.jvm.optionals.getOrNull
 ```
 
+The builder takes `null` where it means "not there" (`.value("k", maybe)` with a `String?` adds nothing when it is
+`null`), and a `ConfigurationSource` written in Kotlin may return `null` from `name()` (named by its class) or `load()`
+(no keys).
+
 Binding needs a record, which in Kotlin is a `@JvmRecord data class` (JVM target 16 or newer):
 
 ```kotlin
