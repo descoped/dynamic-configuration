@@ -3,15 +3,18 @@
 <!-- One section per release, newest first, headed `## <version>` exactly (release.yml finds the notes by it and
      stops if the section is missing). Write it for users: what changed for them, and whether they need to do
      anything. Merge the section in a pull request before release:prepare, so the tag holds it. Each section names
-     the JDK the release is built on. -->
+     the JDK the release is built on. Links are absolute
+     (https://github.com/descoped/dynamic-configuration/blob/master/...): the section becomes the release page, where a
+     relative link does not resolve. -->
 
 ## 3.2.0
 
 Java first: `null` means "not there", and nothing throws `NullPointerException`. JSpecify is no longer a dependency of
 yours. Built on JDK 27.0.1 (`openjdk version "27.0.1.0.3"`).
 
-- `null` means "not there" everywhere, as `Map.get` and `System.getProperty` have it (see the README, "Null means not
-  there"). Where 3.0 and 3.1 threw `NullPointerException`:
+- `null` means "not there" everywhere, as `Map.get` and `System.getProperty` have it (see
+  [Null means "not there"](https://github.com/descoped/dynamic-configuration/blob/master/README.md#null-means-not-there)
+  in the README). Where 3.0 and 3.1 threw `NullPointerException`:
   - a `null` key is a key no source defines: `find(null)` and `sourceOf(null)` are empty, `get(null, "x")` is `"x"`,
     and `get(null)` throws the usual `ConfigurationException` for a missing key;
   - a `null` given to the builder adds nothing (`value("k", null)`, `file(null)`, `source(null)`, `null` entries in
