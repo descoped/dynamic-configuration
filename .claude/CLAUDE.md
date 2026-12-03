@@ -29,7 +29,9 @@ configuration library for Java services. Owned by Descoped; designed here, after
   reported like every other.
 - **Null-marked API.** `io.descoped.config` is `@NullMarked`: nothing in the API is `null` unless annotated
   `@Nullable` (today only `Builder.resource(URL)`). A value that may be missing is an `Optional`, as `find` returns.
-  Every other reference argument is checked with `Objects.requireNonNull` (`NullArgumentsTest`).
+  Every other reference argument is checked with `Objects.requireNonNull` (`NullArgumentsTest`). Only the API is
+  tuned for Kotlin; this is a Java-first library: the implementation (`Snapshot`, `RecordBinder`, `@NullUnmarked`
+  although they share the package, and `internal`) is never changed for nullness, by Kotlin or by SonarCloud.
 - **Always the latest stable version** of every library, plugin and action. Pre-releases only on request. Old and
   outdated code and configuration is removed, not carried along.
 - **Immutable snapshot.** `build()` resolves everything once; reads never touch files, the environment or system

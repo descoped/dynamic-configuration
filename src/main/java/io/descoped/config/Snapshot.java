@@ -5,6 +5,7 @@ import io.descoped.config.internal.Recipe;
 import io.descoped.config.internal.Resolution;
 import io.descoped.config.internal.Resolver;
 import io.descoped.config.internal.Value;
+import org.jspecify.annotations.NullUnmarked;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Duration;
@@ -18,6 +19,8 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 /** The one implementation of {@link DynamicConfiguration}: resolved values, frozen. */
+// Implementation, not API: Kotlin never sees it, so the package's @NullMarked (for the API) does not apply.
+@NullUnmarked
 final class Snapshot implements DynamicConfiguration {
 
     private final Map<String, Value> values;
