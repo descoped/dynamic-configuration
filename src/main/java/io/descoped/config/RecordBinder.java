@@ -222,7 +222,7 @@ final class RecordBinder {
         return type instanceof ParameterizedType parameterized ? parameterized.getActualTypeArguments()[0] : Object.class;
     }
 
-    private static @Nullable Class<?> rawClass(@Nullable Type type) {
+    private static @Nullable Class<?> rawClass(Type type) {
         if (type instanceof Class<?> c) {
             return c;
         }
