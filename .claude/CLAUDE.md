@@ -35,9 +35,10 @@ configuration library for Java services. Owned by Descoped; designed here, after
   `ConfigurationException`. Never add `requireNonNull` to the API.
 - **Null-marked API, for Kotlin.** `io.descoped.config` is `@NullMarked`; `@Nullable` marks what Kotlin may pass as
   `null` without losing anything (the builder's inputs). Keys and defaults stay non-null in the annotations, so Kotlin
-  keeps non-null return types; Java may still pass `null` there. Only the API is tuned for Kotlin; this is a
-  Java-first library: the implementation (`Snapshot`, `RecordBinder`, `@NullUnmarked` although they share the
-  package, and `internal`) is never changed for nullness, by Kotlin or by SonarCloud.
+  keeps non-null return types; Java may still pass `null` there. No behaviour changes for Java developers because of
+  Kotlin (owner, 2026-12-03); a change that benefits Kotlin developers without affecting Java developers is fine. Only
+  the API is tuned for Kotlin: the implementation (`Snapshot`, `RecordBinder`, `@NullUnmarked` although they share
+  the package, and `internal`) is never changed for nullness, by Kotlin or by SonarCloud.
 - **Always the latest stable version** of every library, plugin and action. Pre-releases only on request. Old and
   outdated code and configuration is removed, not carried along.
 - **Immutable snapshot.** `build()` resolves everything once; reads never touch files, the environment or system
