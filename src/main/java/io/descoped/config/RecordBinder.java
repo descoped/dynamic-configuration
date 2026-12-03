@@ -83,7 +83,13 @@ final class RecordBinder {
             }
             String key = childKey(prefix, name);
             Value value = config.value(key);
-            return value == null ? Optional.empty() : Optional.ofNullable(convert(key, value, innerRaw, inner));
+            if (value == null) {
+                return Optional.empty();
+            }
+            // A type variable or wildcard (Optional<T>, Optional<?>) has no class to convert to.
+            return Optional.ofNullable(innerRaw == null
+                    ? unsupported(key, inner)
+                    : convert(key, value, innerRaw, inner));
         }
         if (raw.isRecord()) {
             return bindRecord(childPrefix(prefix, name), raw);
@@ -101,8 +107,7 @@ final class RecordBinder {
     private @Nullable Object convert(String key, Value value, Class<?> raw, Type generic) {
         Function<String, ?> parser = parser(raw, generic);
         if (parser == null) {
-            problems.add("unsupported type " + generic.getTypeName() + " for key '" + key + "'");
-            return null;
+            return unsupported(key, generic);
         }
         try {
             return parser.apply(value.text());
@@ -112,6 +117,11 @@ final class RecordBinder {
             keepCause(e, value.secret());
             return null;
         }
+    }
+
+    private @Nullable Object unsupported(String key, Type generic) {
+        problems.add("unsupported type " + generic.getTypeName() + " for key '" + key + "'");
+        return null;
     }
 
     /** Parsers for the supported scalar component types; enums and {@code List<String>} are handled separately. */
@@ -131,9 +141,6 @@ final class RecordBinder {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static @Nullable Function<String, ?> parser(Class<?> raw, Type generic) {
-        if (raw == null) {
-            return null;
-        }
         Function<String, ?> scalar = SCALARS.get(raw);
         if (scalar != null) {
             return scalar;
@@ -211,11 +218,11 @@ final class RecordBinder {
                 .toLowerCase(Locale.ROOT);
     }
 
-    private static @Nullable Type typeArgument(Type type) {
+    private static Type typeArgument(Type type) {
         return type instanceof ParameterizedType parameterized ? parameterized.getActualTypeArguments()[0] : Object.class;
     }
 
-    private static @Nullable Class<?> rawClass(@Nullable Type type) {
+    private static @Nullable Class<?> rawClass(Type type) {
         if (type instanceof Class<?> c) {
             return c;
         }

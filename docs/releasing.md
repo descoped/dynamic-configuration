@@ -91,7 +91,7 @@ Portal has validated it. The log ends with the deployment id and `has been valid
 In the Central Portal, under Deployments, check the deployment (16 files: for each jar module the jar,
 sources, Javadoc and POM with their signatures and their MD5 and SHA-1 checksums; nothing else) and press Publish.
 Publishing is final: a version on Central can never be changed or removed. It is on `repo1.maven.org` once it is
-synced, usually within a minute, at most about half an hour.
+synced, usually within half an hour (3.1.0: about 15 minutes after Publish).
 
 ### 4. Publish the GitHub release
 
