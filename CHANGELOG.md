@@ -14,7 +14,8 @@ JSpecify is no longer a dependency of yours. Built on JDK 27.0.1 (`openjdk versi
   (`module not found: org.jspecify`). Kotlin still sees the API's nullness: it reads the annotations from the class
   files, without the jar.
 - Every reference argument the API does not mark `@Nullable` is rejected at once with `NullPointerException`: a
-  `null` converter or default (`get(key, null)`, `getList(key, null)`, ...) used to be returned or failed later.
+  `null` converter or default (`get(key, null)`, `getList(key, null)`, ...) used to be returned or failed later. Java
+  code that used `get(key, null)` as "the value or null" now uses `find(key).orElse(null)`.
 
 ## 3.1.0
 

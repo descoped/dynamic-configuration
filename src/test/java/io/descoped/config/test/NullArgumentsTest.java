@@ -36,9 +36,8 @@ class NullArgumentsTest {
     }
 
     @Test
-    void resourceIsTheOnlyNullableParameter() throws Exception {
-        DynamicConfiguration.builder().resource(null).build();
-        assertEquals(URL.class, DynamicConfiguration.Builder.class.getMethod("resource", URL.class).getParameterTypes()[0]);
+    void resourceAcceptsNull() {
+        assertEquals(Map.of(), DynamicConfiguration.builder().resource(null).build().asMap());
     }
 
     /** The methods that accepted a null argument, as {@code name(parameter index)}. */
