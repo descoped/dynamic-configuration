@@ -339,6 +339,9 @@ public sealed interface DynamicConfiguration permits Snapshot {
          * @param url the resource, or {@code null}
          * @return this builder
          */
+        // JSpecify is required static, not transitive (users compile without it), so javac's exports lint reports the
+        // annotation here; Kotlin reads it from the class file all the same.
+        @SuppressWarnings("exports")
         public Builder resource(@Nullable URL url) {
             layers.add(new Layer.Resource(url));
             return this;

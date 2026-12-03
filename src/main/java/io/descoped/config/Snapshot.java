@@ -56,16 +56,20 @@ final class Snapshot implements DynamicConfiguration {
 
     @Override
     public String get(String key, String defaultValue) {
+        Objects.requireNonNull(defaultValue, "defaultValue");
         return find(key).orElse(defaultValue);
     }
 
     @Override
     public <T> T get(String key, Function<String, ? extends T> converter) {
+        Objects.requireNonNull(converter, "converter");
         return convert(required(key), key, "value", converter);
     }
 
     @Override
     public <T> T get(String key, Function<String, ? extends T> converter, T defaultValue) {
+        Objects.requireNonNull(converter, "converter");
+        Objects.requireNonNull(defaultValue, "defaultValue");
         Value value = values.get(Objects.requireNonNull(key, "key"));
         return value == null ? defaultValue : convert(value, key, "value", converter);
     }
@@ -141,6 +145,7 @@ final class Snapshot implements DynamicConfiguration {
 
     @Override
     public List<String> getList(String key, List<String> defaultValue) {
+        Objects.requireNonNull(defaultValue, "defaultValue");
         return find(key).map(Parsers::parseList).orElse(defaultValue);
     }
 
@@ -149,6 +154,7 @@ final class Snapshot implements DynamicConfiguration {
     }
 
     private <T> T orDefault(String key, String type, Function<String, T> parser, T defaultValue) {
+        Objects.requireNonNull(defaultValue, "defaultValue");
         Value value = values.get(Objects.requireNonNull(key, "key"));
         return value == null ? defaultValue : convert(value, key, type, parser);
     }
