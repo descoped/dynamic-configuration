@@ -168,26 +168,6 @@ class SourcesTest {
         assertTrue(DynamicConfiguration.builder().directory(dir.resolve("none")).build().asMap().isEmpty());
     }
 
-    @Test
-    void nullKeysAndValuesAreRejected() {
-        Map<String, String> withNullValue = new LinkedHashMap<>();
-        withNullValue.put("key", null);
-        DynamicConfiguration.Builder builder = DynamicConfiguration.builder();
-        NullPointerException e = assertThrows(NullPointerException.class, () -> builder.values(withNullValue));
-        assertTrue(e.getMessage().contains("key"));
-
-        Map<String, String> withNullKey = new LinkedHashMap<>();
-        withNullKey.put(null, "v");
-        assertThrows(NullPointerException.class, () -> builder.values(withNullKey));
-    }
-
-    @Test
-    void customSourceReturningNullFails() {
-        DynamicConfiguration.Builder builder = DynamicConfiguration.builder().source(source("broken", null));
-        ConfigurationException e = assertThrows(ConfigurationException.class, builder::build);
-        assertTrue(e.getMessage().contains("broken"));
-    }
-
     private Path write(String name, String content) throws IOException {
         return Files.writeString(dir.resolve(name), content, StandardCharsets.UTF_8);
     }

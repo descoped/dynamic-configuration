@@ -5,17 +5,29 @@
      anything. Merge the section in a pull request before release:prepare, so the tag holds it. Each section names
      the JDK the release is built on. -->
 
-## 3.1.1
+## 3.2.0
 
-JSpecify is no longer a dependency of yours. Built on JDK 27.0.1 (`openjdk version "27.0.1.0.3"`).
+Java first: `null` means "not there", and nothing throws `NullPointerException`. JSpecify is no longer a dependency of
+yours. Built on JDK 27.0.1 (`openjdk version "27.0.1.0.3"`).
 
-- JSpecify is an optional dependency, and the module `requires static org.jspecify` (no longer `transitive`). In
-  3.1.0 a module that requires `io.descoped.dynamic.config` failed to compile without JSpecify on its module path
-  (`module not found: org.jspecify`). Kotlin still sees the API's nullness: it reads the annotations from the class
-  files, without the jar.
-- Every reference argument the API does not mark `@Nullable` is rejected at once with `NullPointerException`: a
-  `null` converter or default (`get(key, null)`, `getList(key, null)`, ...) used to be returned or failed later. Java
-  code that used `get(key, null)` as "the value or null" now uses `find(key).orElse(null)`.
+- `null` means "not there" everywhere, as `Map.get` and `System.getProperty` have it (see the README, "Null means not
+  there"). Where 3.0 and 3.1 threw `NullPointerException`:
+  - a `null` key is a key no source defines: `find(null)` and `sourceOf(null)` are empty, `get(null, "x")` is `"x"`,
+    and `get(null)` throws the usual `ConfigurationException` for a missing key;
+  - a `null` given to the builder adds nothing (`value("k", null)`, `file(null)`, `source(null)`, `null` entries in
+    `values(map)`, ...); `environment(null)` and `systemProperties(null)` have no prefix;
+  - `subset(null)` is empty and `bind(null, type)` reports the record's keys as missing;
+  - a `null` converter, enum type or record class, and `requiredFile(null)`, throw `ConfigurationException`.
+- A `null` default is returned as it is: `get(key, null)` is the value or `null`, as in 3.1.0.
+- A `ConfigurationSource` that returns a `null` map, or entries with a `null` key or value, no longer fails the build:
+  those keys are not there. A source whose `name()` is `null` is named by its class.
+- JSpecify is an optional dependency, and the module `requires static org.jspecify` (no longer `transitive`): it no
+  longer comes into your build. A module of yours that requires `io.descoped.dynamic.config` and was built without
+  JSpecify no longer fails with `module not found: org.jspecify`. If your own code uses JSpecify's annotations, declare
+  the dependency yourself. Kotlin still sees the API's nullness: it reads the annotations from the class files.
+- For Kotlin, nothing changes: the declared types are as in 3.1.0, and the compiler still refuses a `String?` where
+  the API takes a `String`. The builder's inputs (including the names given to `profiles` and `secret`) are now
+  `@Nullable`, so Kotlin may pass `null` there too.
 
 ## 3.1.0
 

@@ -27,11 +27,17 @@ configuration library for Java services. Owned by Descoped; designed here, after
   in all; YAML nests at most 32 deep, also through aliases, and its aliases expand a file to at most SnakeYAML's input
   limit, every node visited counted. Each is a problem naming the key or file,
   reported like every other.
-- **Null-marked API.** `io.descoped.config` is `@NullMarked`: nothing in the API is `null` unless annotated
-  `@Nullable` (today only `Builder.resource(URL)`). A value that may be missing is an `Optional`, as `find` returns.
-  Every other reference argument is checked with `Objects.requireNonNull` (`NullArgumentsTest`). Only the API is
-  tuned for Kotlin; this is a Java-first library: the implementation (`Snapshot`, `RecordBinder`, `@NullUnmarked`
-  although they share the package, and `internal`) is never changed for nullness, by Kotlin or by SonarCloud.
+- **Java first: `null` means "not there"** (owner's decision 2026-12-03, as Kim's 0.x API had it). No public method
+  throws `NullPointerException` (`NullMeansNotThereTest`): a `null` key is a key no source defines, a `null` default
+  is returned as it is, a `null` given to the builder or returned by a `ConfigurationSource` is not there. A
+  converter's `null` for a value that is there is an error, as a malformed value is (a default never covers it).
+  What cannot be "not there" (a `null` converter, enum type or record class, `requiredFile(null)`) is a
+  `ConfigurationException`. Never add `requireNonNull` to the API.
+- **Null-marked API, for Kotlin.** `io.descoped.config` is `@NullMarked`; `@Nullable` marks what Kotlin may pass as
+  `null` without losing anything (the builder's inputs). Keys and defaults stay non-null in the annotations, so Kotlin
+  keeps non-null return types; Java may still pass `null` there. Only the API is tuned for Kotlin; this is a
+  Java-first library: the implementation (`Snapshot`, `RecordBinder`, `@NullUnmarked` although they share the
+  package, and `internal`) is never changed for nullness, by Kotlin or by SonarCloud.
 - **Always the latest stable version** of every library, plugin and action. Pre-releases only on request. Old and
   outdated code and configuration is removed, not carried along.
 - **Immutable snapshot.** `build()` resolves everything once; reads never touch files, the environment or system

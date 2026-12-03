@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -30,6 +31,12 @@ import java.util.function.Supplier;
  * <p>Getters without a default throw {@link ConfigurationException} when the key is missing. Every typed getter
  * throws when the value is malformed, also when a default is given: a default covers a <em>missing</em> value, never
  * a wrong one.
+ *
+ * <p>{@code null} means "not there", and nothing throws {@link NullPointerException}: a {@code null} key is a key no
+ * source defines, a {@code null} default is returned as it is ({@code get(key, null)} is the value or {@code null}),
+ * and a {@code null} given to the {@link Builder} adds nothing. A converter that returns {@code null} for a value
+ * that is there is an error, as a malformed value is.
+ * Kotlin sees the declared types, which are non-null unless marked: its compiler keeps {@code null} out.
  *
  * <p>This interface is sealed: the library's snapshot is the only implementation. Tests build real configurations
  * with {@code builder().values(..)}.
@@ -66,7 +73,7 @@ public sealed interface DynamicConfiguration permits Snapshot {
      * Returns the value of a key, or a default when it is missing.
      *
      * @param key          the key
-     * @param defaultValue returned when no source defines the key
+     * @param defaultValue returned when no source defines the key; from Java it may be {@code null}
      * @return the value or the default
      */
     String get(String key, String defaultValue);
@@ -78,7 +85,8 @@ public sealed interface DynamicConfiguration permits Snapshot {
      * @param converter converts the text, for example {@code URI::create}
      * @param <T>       the result type
      * @return the converted value
-     * @throws ConfigurationException if the key is missing, or the converter fails or returns {@code null}
+     * @throws ConfigurationException if the key is missing, the converter fails or returns {@code null}, or no
+     *                                converter is given
      */
     <T> T get(String key, Function<String, ? extends T> converter);
 
@@ -87,10 +95,10 @@ public sealed interface DynamicConfiguration permits Snapshot {
      *
      * @param key          the key
      * @param converter    converts the text, for example {@code URI::create}
-     * @param defaultValue returned when no source defines the key
+     * @param defaultValue returned when no source defines the key; from Java it may be {@code null}
      * @param <T>          the result type
      * @return the converted value or the default
-     * @throws ConfigurationException if the converter fails or returns {@code null}
+     * @throws ConfigurationException if the converter fails or returns {@code null}, or no converter is given
      */
     <T> T get(String key, Function<String, ? extends T> converter, T defaultValue);
 
@@ -197,7 +205,7 @@ public sealed interface DynamicConfiguration permits Snapshot {
      * @param type the enum type
      * @param <E>  the enum type
      * @return the constant
-     * @throws ConfigurationException if the key is missing or no constant matches
+     * @throws ConfigurationException if the key is missing, no constant matches, or no enum type is given
      */
     <E extends Enum<E>> E getEnum(String key, Class<E> type);
 
@@ -209,7 +217,7 @@ public sealed interface DynamicConfiguration permits Snapshot {
      * @param defaultValue returned when no source defines the key
      * @param <E>          the enum type
      * @return the constant or the default
-     * @throws ConfigurationException if no constant matches
+     * @throws ConfigurationException if no constant matches, or no enum type is given
      */
     <E extends Enum<E>> E getEnum(String key, Class<E> type, E defaultValue);
 
@@ -254,7 +262,8 @@ public sealed interface DynamicConfiguration permits Snapshot {
      * @param type   the record type
      * @param <R>    the record type
      * @return the record
-     * @throws ConfigurationException if keys are missing or malformed, or the record cannot be constructed
+     * @throws ConfigurationException if keys are missing or malformed, the record cannot be constructed, or no
+     *                                record type is given
      */
     <R extends Record> R bind(String prefix, Class<R> type);
 
@@ -298,8 +307,11 @@ public sealed interface DynamicConfiguration permits Snapshot {
 
     /**
      * Declares the sources of a configuration and their order. A source added later wins over one added earlier.
-     * A builder is not thread-safe; the configurations it builds are.
+     * A builder is not thread-safe; the configurations it builds are. A {@code null} argument adds nothing.
      */
+    // JSpecify is required static, not transitive (users compile without it), so javac's exports lint reports every
+    // @Nullable parameter here; Kotlin reads the annotations from the class file all the same.
+    @SuppressWarnings("exports")
     final class Builder {
 
         private final List<Layer> layers = new ArrayList<>();
@@ -321,11 +333,14 @@ public sealed interface DynamicConfiguration permits Snapshot {
          * the root of a jar) and in open packages. For a resource in an encapsulated package of the application's
          * own module, use {@link #resource(URL)}.
          *
-         * @param name the resource name, for example {@code application.properties}
+         * @param name the resource name, for example {@code application.properties}; {@code null} adds nothing
          * @return this builder
+         * @throws IllegalArgumentException if {@code name} is blank
          */
-        public Builder classpath(String name) {
-            layers.add(new Layer.Classpath(requireText(name, "name")));
+        public Builder classpath(@Nullable String name) {
+            if (name != null) {
+                layers.add(new Layer.Classpath(requireText(name, "name")));
+            }
             return this;
         }
 
@@ -339,11 +354,10 @@ public sealed interface DynamicConfiguration permits Snapshot {
          * @param url the resource, or {@code null}
          * @return this builder
          */
-        // JSpecify is required static, not transitive (users compile without it), so javac's exports lint reports the
-        // annotation here; Kotlin reads it from the class file all the same.
-        @SuppressWarnings("exports")
         public Builder resource(@Nullable URL url) {
-            layers.add(new Layer.Resource(url));
+            if (url != null) {
+                layers.add(new Layer.Resource(url));
+            }
             return this;
         }
 
@@ -359,11 +373,13 @@ public sealed interface DynamicConfiguration permits Snapshot {
          * dependency the application adds (on the module path also {@code requires org.snakeyaml.engine}); without
          * it, {@link #build()} fails naming it when it finds such a file.
          *
-         * @param path the file
+         * @param path the file; {@code null} adds nothing
          * @return this builder
          */
-        public Builder file(Path path) {
-            layers.add(new Layer.PropertiesFile(Objects.requireNonNull(path, "path"), false));
+        public Builder file(@Nullable Path path) {
+            if (path != null) {
+                layers.add(new Layer.PropertiesFile(path, false));
+            }
             return this;
         }
 
@@ -373,9 +389,13 @@ public sealed interface DynamicConfiguration permits Snapshot {
          *
          * @param path the file
          * @return this builder
+         * @throws ConfigurationException if {@code path} is {@code null}: a required file that is not there
          */
         public Builder requiredFile(Path path) {
-            layers.add(new Layer.PropertiesFile(Objects.requireNonNull(path, "path"), true));
+            if (path == null) {
+                throw new ConfigurationException("A required configuration file is not given (the path is null)");
+            }
+            layers.add(new Layer.PropertiesFile(path, true));
             return this;
         }
 
@@ -385,11 +405,13 @@ public sealed interface DynamicConfiguration permits Snapshot {
          * Every value from this source is secret and taken literally: {@code ${..}} in it is not resolved. A missing
          * directory is skipped.
          *
-         * @param path the directory
+         * @param path the directory; {@code null} adds nothing
          * @return this builder
          */
-        public Builder directory(Path path) {
-            layers.add(new Layer.Directory(Objects.requireNonNull(path, "path")));
+        public Builder directory(@Nullable Path path) {
+            if (path != null) {
+                layers.add(new Layer.Directory(path));
+            }
             return this;
         }
 
@@ -409,11 +431,11 @@ public sealed interface DynamicConfiguration permits Snapshot {
          * Like {@link #environment()}, with a prefix in front of every variable name: with prefix {@code MYAPP_},
          * {@code server.port} is read from {@code MYAPP_SERVER_PORT}.
          *
-         * @param prefix the variable name prefix
+         * @param prefix the variable name prefix; {@code null} is no prefix
          * @return this builder
          */
-        public Builder environment(String prefix) {
-            layers.add(new Layer.Environment(Objects.requireNonNull(prefix, "prefix"), false));
+        public Builder environment(@Nullable String prefix) {
+            layers.add(new Layer.Environment(prefix == null ? "" : prefix, false));
             return this;
         }
 
@@ -428,10 +450,10 @@ public sealed interface DynamicConfiguration permits Snapshot {
          *
          * @param prefix the variable name prefix, not empty (without one every variable of the process would count)
          * @return this builder
-         * @throws IllegalArgumentException if {@code prefix} is empty
+         * @throws IllegalArgumentException if {@code prefix} is empty or {@code null}
          */
         public Builder strictEnvironment(String prefix) {
-            if (Objects.requireNonNull(prefix, "prefix").isEmpty()) {
+            if (prefix == null || prefix.isEmpty()) {
                 throw new IllegalArgumentException("strictEnvironment needs a prefix");
             }
             layers.add(new Layer.Environment(prefix, true));
@@ -452,56 +474,52 @@ public sealed interface DynamicConfiguration permits Snapshot {
          * Like {@link #systemProperties()}, with a prefix: with prefix {@code myapp.}, {@code server.port} is read
          * from system property {@code myapp.server.port}.
          *
-         * @param prefix the property name prefix
+         * @param prefix the property name prefix; {@code null} is no prefix
          * @return this builder
          */
-        public Builder systemProperties(String prefix) {
-            layers.add(new Layer.SystemProperties(Objects.requireNonNull(prefix, "prefix")));
+        public Builder systemProperties(@Nullable String prefix) {
+            layers.add(new Layer.SystemProperties(prefix == null ? "" : prefix));
             return this;
         }
 
         /**
-         * Adds values given by the application. The map is copied.
+         * Adds values given by the application. The map is copied; an entry with a {@code null} key or value is not
+         * there, and a {@code null} map adds nothing.
          *
-         * @param values the keys and values; {@code null} keys or values are rejected
+         * @param values the keys and values
          * @return this builder
-         * @throws NullPointerException if a key or value is {@code null}
          */
-        public Builder values(Map<String, String> values) {
-            Objects.requireNonNull(values, "values");
-            Map<String, String> copy = new LinkedHashMap<>();
-            values.forEach((key, value) -> {
-                Objects.requireNonNull(key, "values contains a null key");
-                Objects.requireNonNull(value, () -> "values contains a null value for key '" + key + "'");
-                copy.put(key, value);
-            });
-            layers.add(new Layer.Values(copy));
+        public Builder values(@Nullable Map<String, String> values) {
+            if (values != null) {
+                layers.add(new Layer.Values(withoutNulls(values)));
+            }
             return this;
         }
 
         /**
          * Adds one value given by the application.
          *
-         * @param key   the key
-         * @param value the value
+         * @param key   the key; {@code null} adds nothing
+         * @param value the value; {@code null} adds nothing
          * @return this builder
          */
-        public Builder value(String key, String value) {
-            Map<String, String> one = new LinkedHashMap<>();
-            one.put(Objects.requireNonNull(key, "key"),
-                    Objects.requireNonNull(value, () -> "null value for key '" + key + "'"));
-            layers.add(new Layer.Values(one));
+        public Builder value(@Nullable String key, @Nullable String value) {
+            if (key != null && value != null) {
+                layers.add(new Layer.Values(Map.of(key, value)));
+            }
             return this;
         }
 
         /**
          * Adds a source supplied by the application.
          *
-         * @param source the source
+         * @param source the source; {@code null} adds nothing
          * @return this builder
          */
-        public Builder source(ConfigurationSource source) {
-            layers.add(new Layer.Custom(Objects.requireNonNull(source, "source")));
+        public Builder source(@Nullable ConfigurationSource source) {
+            if (source != null) {
+                layers.add(new Layer.Custom(source));
+            }
             return this;
         }
 
@@ -513,13 +531,20 @@ public sealed interface DynamicConfiguration permits Snapshot {
          * <p>Without this call, the profiles come from system property {@code config.profiles}, else from
          * environment variable {@code CONFIG_PROFILES} (both comma-separated), else none are active.
          *
-         * @param names the profile names; none means no profile, ignoring the system property and environment
+         * @param names the profile names; none means no profile, ignoring the system property and environment.
+         *              A {@code null} name is not there; a {@code null} array is no call at all.
          * @return this builder
+         * @throws IllegalArgumentException if a name is blank
          */
-        public Builder profiles(String... names) {
+        public Builder profiles(@Nullable String... names) {
+            if (names == null) {
+                return this;
+            }
             List<String> list = new ArrayList<>();
-            for (String name : Objects.requireNonNull(names, "names")) {
-                list.add(requireText(name, "profile"));
+            for (String name : names) {
+                if (name != null) {
+                    list.add(requireText(name, "profile"));
+                }
             }
             this.profiles = List.copyOf(list);
             return this;
@@ -530,11 +555,13 @@ public sealed interface DynamicConfiguration permits Snapshot {
          * keys whose last segment contains {@code password}, {@code passwd}, {@code secret}, {@code token},
          * {@code credential}, {@code private-key} or {@code api-key}, and values that reference a secret.
          *
-         * @param keys the keys
+         * @param keys the keys; {@code null} ones are not there
          * @return this builder
          */
-        public Builder secret(String... keys) {
-            secretKeys.addAll(Arrays.asList(Objects.requireNonNull(keys, "keys")));
+        public Builder secret(@Nullable String... keys) {
+            if (keys != null) {
+                Arrays.stream(keys).filter(Objects::nonNull).forEach(secretKeys::add);
+            }
             return this;
         }
 
@@ -556,12 +583,12 @@ public sealed interface DynamicConfiguration permits Snapshot {
          * profile variable {@code CONFIG_PROFILES} then read this map, at {@link #build()} and again at every
          * {@link DynamicConfiguration#reload()}.
          *
-         * @param variables the environment variables, read at every build and reload
+         * @param variables the environment variables, read at every build and reload; {@code null} keeps the process
+         *                  environment, and an entry with a {@code null} name or value is not there
          * @return this builder
          */
-        public Builder withEnvironment(Map<String, String> variables) {
-            Objects.requireNonNull(variables, "variables");
-            this.environment = () -> Map.copyOf(variables);
+        public Builder withEnvironment(@Nullable Map<String, String> variables) {
+            this.environment = variables == null ? System::getenv : () -> withoutNulls(variables);
             return this;
         }
 
@@ -570,13 +597,25 @@ public sealed interface DynamicConfiguration permits Snapshot {
          * {@link #systemProperties()} and the profile property {@code config.profiles} then read this map, at
          * {@link #build()} and again at every {@link DynamicConfiguration#reload()}.
          *
-         * @param properties the system properties, read at every build and reload
+         * @param properties the system properties, read at every build and reload; {@code null} keeps
+         *                   {@link System#getProperties()}, and an entry with a {@code null} name or value is not there
          * @return this builder
          */
-        public Builder withSystemProperties(Map<String, String> properties) {
-            Objects.requireNonNull(properties, "properties");
-            this.systemProperties = () -> Map.copyOf(properties);
+        public Builder withSystemProperties(@Nullable Map<String, String> properties) {
+            this.systemProperties = properties == null ? Builder::currentSystemProperties
+                    : () -> withoutNulls(properties);
             return this;
+        }
+
+        /** A copy without the entries whose key or value is {@code null}: those are not there. */
+        private static Map<String, String> withoutNulls(Map<String, String> map) {
+            Map<String, String> copy = new LinkedHashMap<>();
+            map.forEach((key, value) -> {
+                if (key != null && value != null) {
+                    copy.put(key, value);
+                }
+            });
+            return Collections.unmodifiableMap(copy);
         }
 
         private static Map<String, String> currentSystemProperties() {
@@ -589,7 +628,6 @@ public sealed interface DynamicConfiguration permits Snapshot {
         }
 
         private static String requireText(String value, String what) {
-            Objects.requireNonNull(value, what);
             if (value.isBlank()) {
                 throw new IllegalArgumentException(what + " must not be blank");
             }

@@ -63,7 +63,9 @@ public sealed interface Layer {
     record Custom(ConfigurationSource source) implements Layer {
         @Override
         public String describe() {
-            return source.name();
+            // A source without a name (null) is named by its class.
+            String name = source.name();
+            return name == null ? source.getClass().getName() : name;
         }
     }
 

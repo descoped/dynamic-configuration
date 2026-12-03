@@ -136,7 +136,7 @@ public final class Resolver {
         } else if (layer instanceof Layer.Values given) {
             given.values().forEach((key, text) -> values.put(key, new Value(text, "values", false)));
         } else if (layer instanceof Layer.Custom custom) {
-            values.putAll(loadCustom(custom.source()));
+            values.putAll(loadCustom(custom));
         } else {
             throw new IllegalStateException("Unexpected layer " + layer);
         }
@@ -232,19 +232,19 @@ public final class Resolver {
         return values;
     }
 
-    private static Map<String, Value> loadCustom(ConfigurationSource source) {
-        String name = source.name();
+    private static Map<String, Value> loadCustom(Layer.Custom custom) {
+        // null means not there: a null map has no keys, and an entry with a null key or value is skipped.
+        ConfigurationSource source = custom.source();
+        String name = custom.describe();
         Map<String, String> loaded = source.load();
-        if (loaded == null) {
-            throw new ConfigurationException("Source '" + name + "' returned null");
-        }
         Map<String, Value> values = new LinkedHashMap<>();
-        loaded.forEach((key, text) -> {
-            if (key == null || text == null) {
-                throw new ConfigurationException("Source '" + name + "' returned a null key or a null value for key '" + key + "'");
-            }
-            values.put(key, new Value(text, name, source.secret(), source.secret()));
-        });
+        if (loaded != null) {
+            loaded.forEach((key, text) -> {
+                if (key != null && text != null) {
+                    values.put(key, new Value(text, name, source.secret(), source.secret()));
+                }
+            });
+        }
         LOG.debug("Loaded {} key(s) from {}", values.size(), name);
         return values;
     }
