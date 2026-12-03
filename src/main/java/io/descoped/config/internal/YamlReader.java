@@ -225,7 +225,7 @@ final class YamlReader {
             if (depth > MAX_DEPTH) {
                 throw malformed(at, "its aliases nest it more than " + MAX_DEPTH + " deep");
             }
-            charge(key.length() + 1, at);
+            charge(key.length() + 1L, at);
             if (node instanceof Mapping mapping) {
                 for (int i = 0; i < mapping.keys().size(); i++) {
                     Scalar name = mapping.keys().get(i);

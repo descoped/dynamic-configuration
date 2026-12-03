@@ -142,6 +142,16 @@ class RecordBindingTest {
         assertTrue(e.getMessage().contains("unsupported type java.lang.Object"), e.getMessage());
     }
 
+    @Test
+    void optionalOfWildcardIsReported() {
+        DynamicConfiguration config = DynamicConfiguration.builder().value("thing", "x").build();
+        ConfigurationException e = assertThrows(ConfigurationException.class, () -> config.bind("", Wildcard.class));
+        assertTrue(e.getMessage().contains("unsupported type ? for key 'thing'"), e.getMessage());
+    }
+
+    public record Wildcard(Optional<?> thing) {
+    }
+
     public record Names(String idleTimeout, String urlPath, String URLPath, String max2X, String host) {
     }
 

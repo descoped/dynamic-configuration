@@ -1,5 +1,6 @@
 package io.descoped.config.test;
 
+import io.descoped.config.ConfigurationSource;
 import io.descoped.config.DynamicConfiguration;
 import org.junit.jupiter.api.Test;
 
@@ -128,8 +129,8 @@ class NullArgumentsTest {
         if (type == URI.class) {
             return URI.create("x:y");
         }
-        if (type.getSimpleName().equals("ConfigurationSource")) {
-            return new io.descoped.config.ConfigurationSource() {
+        if (type == ConfigurationSource.class) {
+            return new ConfigurationSource() {
                 @Override
                 public String name() {
                     return "test";
