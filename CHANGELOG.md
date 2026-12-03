@@ -20,7 +20,8 @@ yours. Built on JDK 27.0.1 (`openjdk version "27.0.1.0.3"`).
   - a `null` converter, enum type or record class, and `requiredFile(null)`, throw `ConfigurationException`.
 - A `null` default is returned as it is: `get(key, null)` is the value or `null`, as in 3.1.0.
 - A `ConfigurationSource` that returns a `null` map, or entries with a `null` key or value, no longer fails the build:
-  those keys are not there. A source whose `name()` is `null` is named by its class.
+  those keys are not there. A source whose `name()` is `null` is named by its class. Both methods are `@Nullable`
+  now, so a Kotlin source may return `null` as well; one that returns non-null types compiles as before.
 - JSpecify is an optional dependency, and the module `requires static org.jspecify` (no longer `transitive`): it no
   longer comes into your build. A module of yours that requires `io.descoped.dynamic.config` and was built without
   JSpecify no longer fails with `module not found: org.jspecify`. If your own code uses JSpecify's annotations, declare
