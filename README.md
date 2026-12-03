@@ -35,7 +35,7 @@ module path.
 <dependency>
     <groupId>io.descoped.config</groupId>
     <artifactId>dynamic-configuration</artifactId>
-    <version>3.1.0</version>
+    <version>3.2.0</version>
 </dependency>
 ```
 
@@ -301,7 +301,7 @@ val server = config.bind("server", Server::class.java)
 ## Snapshots
 
 SNAPSHOTs are published to Descoped's public SNAPSHOT repository, https://maven.descoped.io/, never to Maven Central:
-every change merged to `master` as `X.Y.Z-SNAPSHOT` (the next version, for example `3.2.0-SNAPSHOT`), and a branch on
+every change merged to `master` as `X.Y.Z-SNAPSHOT` (the next version, for example `3.2.1-SNAPSHOT`), and a branch on
 request as `X.Y.Z-<branch>-SNAPSHOT`. Depend on `X.Y.Z-SNAPSHOT`, never on a timestamped build: older builds are
 deleted after 14 days, and a branch SNAPSHOT 30 days after its last build. Put the `<repository>` element below in
 your POM's `<repositories>`, or the whole profile in your `~/.m2/settings.xml`:
@@ -345,7 +345,7 @@ Builds are reproducible: the same tag gives byte-for-byte the same jar, sources 
 release against Maven Central:
 
 ```bash
-git checkout v3.1.0 && ./mvnw -P central package -DskipTests     # tags before 3.1.0 have no v: 3.0.1, 3.0.2
+git checkout v3.2.0 && ./mvnw -P central package -DskipTests     # tags before 3.1.0 have no v: 3.0.1, 3.0.2
 shasum -a 1 target/*.jar
 ```
 
