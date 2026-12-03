@@ -215,8 +215,9 @@ throws, even with a default: defaults cover *missing*, never *wrong*.
 The library is written in Java and used from Kotlin as it is. The API is `@NullMarked`
 ([JSpecify](https://jspecify.dev); Kotlin reads the annotations from the class files, no jar needed), so Kotlin sees
 `String`, not `String!`, and the compiler rejects a `null` where the API takes none (Kotlin 2.1 and newer; older
-versions warn unless compiled with `-Xjspecify-annotations=strict`). A converter that returns `null` fails at the
-read, naming the key.
+versions warn unless compiled with `-Xjspecify-annotations=strict`). This needs no JSpecify dependency in your project;
+add one only to use its annotations in your own code. A converter that returns `null` fails at the read, naming the
+key.
 
 ```kotlin
 val config = DynamicConfiguration.builder()

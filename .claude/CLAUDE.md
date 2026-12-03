@@ -17,8 +17,8 @@ configuration library for Java services. Owned by Descoped; designed here, after
   never exported. No deep reflection; users never need `opens`. Record binding uses public reflection only.
 - **One runtime dependency: `slf4j-api`** (`requires`, not `requires transitive`; no slf4j type in the API). Adding a
   runtime dependency is the owner's decision. JSpecify is an optional dependency (annotations only, Maven `optional`,
-  `requires static org.jspecify`, never `transitive`): only this build needs it, a user never does, and no behaviour
-  may depend on its annotations (the standard: `~/.dossier/general/kotlin-nullness.md`).
+  `requires static org.jspecify`, never `transitive`; owner's decision 2026-12-03): only this build needs it, a user
+  never does, and no behaviour may depend on its annotations (the standard: `~/.dossier/general/kotlin-nullness.md`).
   SnakeYAML Engine is optional (Maven `optional`, `requires static org.snakeyaml.engine`; owner's decision
   2026-12-02): it reads `.yaml`, `.yml` and `.json` files, only `internal.YamlReader` uses it, only after
   `internal.YamlSupport` found it, and no SnakeYAML type is in the API. Without it, everything but YAML and JSON works.
