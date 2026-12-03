@@ -13,7 +13,6 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -49,7 +48,7 @@ final class Snapshot implements DynamicConfiguration {
 
     @Override
     public Optional<String> find(String key) {
-        return Optional.ofNullable(plain.get(Objects.requireNonNull(key, "key")));
+        return key == null ? Optional.empty() : Optional.ofNullable(plain.get(key));
     }
 
     @Override
@@ -59,22 +58,33 @@ final class Snapshot implements DynamicConfiguration {
 
     @Override
     public String get(String key, String defaultValue) {
-        Objects.requireNonNull(defaultValue, "defaultValue");
         return find(key).orElse(defaultValue);
     }
 
     @Override
     public <T> T get(String key, Function<String, ? extends T> converter) {
-        Objects.requireNonNull(converter, "converter");
-        return convert(required(key), key, "value", converter);
+        requireConverter(key, converter);
+        T converted = convert(required(key), key, "value", converter);
+        if (converted == null) {
+            throw new ConfigurationException("Configuration key '" + key + "' from " + values.get(key).source()
+                    + " has no value: the converter returned null");
+        }
+        return converted;
     }
 
     @Override
     public <T> T get(String key, Function<String, ? extends T> converter, T defaultValue) {
-        Objects.requireNonNull(converter, "converter");
-        Objects.requireNonNull(defaultValue, "defaultValue");
-        Value value = values.get(Objects.requireNonNull(key, "key"));
-        return value == null ? defaultValue : convert(value, key, "value", converter);
+        requireConverter(key, converter);
+        Value value = lookup(key);
+        T converted = value == null ? null : convert(value, key, "value", converter);
+        return converted == null ? defaultValue : converted;
+    }
+
+    private static void requireConverter(String key, Function<?, ?> converter) {
+        if (converter == null) {
+            // Not configuration that is missing, but a call without a converter: nothing could be returned.
+            throw new ConfigurationException("Configuration key '" + key + "': no converter given");
+        }
     }
 
     // ---- typed --------------------------------------------------------------------------------------------------
@@ -131,14 +141,20 @@ final class Snapshot implements DynamicConfiguration {
 
     @Override
     public <E extends Enum<E>> E getEnum(String key, Class<E> type) {
-        Objects.requireNonNull(type, "type");
+        requireEnumType(key, type);
         return get(key, type.getSimpleName(), text -> Parsers.parseEnum(text, type));
     }
 
     @Override
     public <E extends Enum<E>> E getEnum(String key, Class<E> type, E defaultValue) {
-        Objects.requireNonNull(type, "type");
+        requireEnumType(key, type);
         return orDefault(key, type.getSimpleName(), text -> Parsers.parseEnum(text, type), defaultValue);
+    }
+
+    private static void requireEnumType(String key, Class<?> type) {
+        if (type == null) {
+            throw new ConfigurationException("Configuration key '" + key + "': no enum type given");
+        }
     }
 
     @Override
@@ -148,7 +164,6 @@ final class Snapshot implements DynamicConfiguration {
 
     @Override
     public List<String> getList(String key, List<String> defaultValue) {
-        Objects.requireNonNull(defaultValue, "defaultValue");
         return find(key).map(Parsers::parseList).orElse(defaultValue);
     }
 
@@ -157,13 +172,17 @@ final class Snapshot implements DynamicConfiguration {
     }
 
     private <T> T orDefault(String key, String type, Function<String, T> parser, T defaultValue) {
-        Objects.requireNonNull(defaultValue, "defaultValue");
-        Value value = values.get(Objects.requireNonNull(key, "key"));
+        Value value = lookup(key);
         return value == null ? defaultValue : convert(value, key, type, parser);
     }
 
+    /** The value of a key; {@code null} if missing. A {@code null} key is a key no source defines. */
+    private Value lookup(String key) {
+        return key == null ? null : values.get(key);
+    }
+
     private Value required(String key) {
-        Value value = values.get(Objects.requireNonNull(key, "key"));
+        Value value = lookup(key);
         if (value == null) {
             throw new ConfigurationException("Missing configuration key '" + key + "' (looked in: "
                     + (sources.isEmpty() ? "no sources" : String.join(", ", sources)) + ")");
@@ -185,12 +204,7 @@ final class Snapshot implements DynamicConfiguration {
             }
             throw new ConfigurationException(e.getMessage() == null ? message : message + " (" + e.getMessage() + ")", e);
         }
-        if (converted == null) {
-            // The API is null-marked: a converter written in Java can still return null, which Kotlin would store in a
-            // non-null variable and fail far from here.
-            throw new ConfigurationException("Configuration key '" + key + "' from " + value.source()
-                    + ": the converter returned null");
-        }
+        // null means no value: get(key, converter) reports it, get(key, converter, default) returns the default.
         return converted;
     }
 
@@ -198,6 +212,10 @@ final class Snapshot implements DynamicConfiguration {
 
     @Override
     public DynamicConfiguration subset(String prefix) {
+        if (prefix == null) {
+            // No prefix given: no keys are under it.
+            return new Snapshot(Map.of(), profiles, sources, () -> reloader.get().subset(null));
+        }
         String normalized = normalizePrefix(prefix);
         if (normalized.isEmpty()) {
             return this;
@@ -215,11 +233,19 @@ final class Snapshot implements DynamicConfiguration {
 
     @Override
     public <R extends Record> R bind(String prefix, Class<R> type) {
+        if (type == null) {
+            throw new ConfigurationException("Cannot bind" + (prefix == null ? "" : " from '" + prefix + "'")
+                    + ": no record class given");
+        }
+        if (prefix == null) {
+            // No prefix given: no keys are under it, so every key the record needs is reported missing.
+            return RecordBinder.bind((Snapshot) subset(null), "", type);
+        }
         return RecordBinder.bind(this, normalizePrefix(prefix), type);
     }
 
     static String normalizePrefix(String prefix) {
-        String p = Objects.requireNonNull(prefix, "prefix");
+        String p = prefix;
         while (p.endsWith(".")) {
             p = p.substring(0, p.length() - 1);
         }
@@ -249,7 +275,7 @@ final class Snapshot implements DynamicConfiguration {
 
     @Override
     public Optional<String> sourceOf(String key) {
-        return Optional.ofNullable(values.get(Objects.requireNonNull(key, "key"))).map(Value::source);
+        return Optional.ofNullable(lookup(key)).map(Value::source);
     }
 
     @Override

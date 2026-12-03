@@ -23,6 +23,9 @@ module path.
 - **A real JPMS module** (`io.descoped.dynamic.config`) whose only runtime dependency is `slf4j-api`. SnakeYAML Engine
   is optional, for YAML and JSON files (see [YAML and JSON](#yaml-and-json)). JSpecify's nullness annotations are in the
   class files; their jar is not a dependency of yours.
+- **Java first, `null` means "not there":** a `null` key is a key no source defines, a `null` default is returned as
+  it is, and a `null` given to the builder adds nothing. Nothing throws `NullPointerException` (see
+  [Null](#null-means-not-there)).
 - **Null-marked for Kotlin:** the API is `@NullMarked` ([JSpecify](https://jspecify.dev)), so Kotlin sees real types,
   not platform types (see [Kotlin](#kotlin)).
 
@@ -210,14 +213,33 @@ throws, even with a default: defaults cover *missing*, never *wrong*.
 - Logging is slf4j at DEBUG: which sources were loaded and how many keys each had, which were not found, which keys
   were overridden. Values are never logged.
 
+## Null means "not there"
+
+The library is Java first: `null` means "not there", as in `Map.get` and `System.getProperty`, and nothing throws
+`NullPointerException`. A missing value is still an error where one is required: `get(key)` without a default throws
+`ConfigurationException` naming the key and the sources it looked in.
+
+| From Java | Result |
+|---|---|
+| `find(null)`, `sourceOf(null)` | empty |
+| `get(null)`, `getInt(null)`, ... | `ConfigurationException`: missing key |
+| `get(null, "x")`, `get("missing", null)` | `"x"`; `null` (a `null` default is returned as it is) |
+| a converter that returns `null` | no value: `get(key, converter)` throws, `get(key, converter, default)` returns the default |
+| `subset(null)`, `bind(null, Server.class)` | no keys: an empty subset; `bind` reports the missing keys |
+| `value("k", null)`, `values(map)` with `null` entries, `file(null)`, `directory(null)`, `classpath(null)`, `resource(null)`, `source(null)` | nothing added |
+| `environment(null)`, `systemProperties(null)` | no prefix |
+| a `ConfigurationSource` that returns `null`, or `null` keys or values | those keys are not there |
+| `getEnum(key, null)`, `get(key, null converter)`, `bind(prefix, null)`, `requiredFile(null)` | `ConfigurationException`: nothing could be returned or read |
+
+`get(key)` is the only way to say a key is required; `find(key)` is the way to say it may be missing.
+
 ## Kotlin
 
 The library is written in Java and used from Kotlin as it is. The API is `@NullMarked`
 ([JSpecify](https://jspecify.dev); Kotlin reads the annotations from the class files, no jar needed), so Kotlin sees
 `String`, not `String!`, and the compiler rejects a `null` where the API takes none (Kotlin 2.1 and newer; older
 versions warn unless compiled with `-Xjspecify-annotations=strict`). This needs no JSpecify dependency in your project;
-add one only to use its annotations in your own code. A converter that returns `null` fails at the read, naming the
-key.
+add one only to use its annotations in your own code. A converter that returns `null` gives no value, as from Java.
 
 ```kotlin
 val config = DynamicConfiguration.builder()
@@ -274,7 +296,7 @@ val server = config.bind("server", Server::class.java)
 ## Snapshots
 
 SNAPSHOTs are published to Descoped's public SNAPSHOT repository, https://maven.descoped.io/, never to Maven Central:
-every change merged to `master` as `X.Y.Z-SNAPSHOT` (the next version, for example `3.1.1-SNAPSHOT`), and a branch on
+every change merged to `master` as `X.Y.Z-SNAPSHOT` (the next version, for example `3.2.0-SNAPSHOT`), and a branch on
 request as `X.Y.Z-<branch>-SNAPSHOT`. Depend on `X.Y.Z-SNAPSHOT`, never on a timestamped build: older builds are
 deleted after 14 days, and a branch SNAPSHOT 30 days after its last build. Put the `<repository>` element below in
 your POM's `<repositories>`, or the whole profile in your `~/.m2/settings.xml`:

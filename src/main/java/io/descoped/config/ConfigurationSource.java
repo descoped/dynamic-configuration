@@ -15,14 +15,15 @@ public interface ConfigurationSource {
      * A short description of where the values come from, used for provenance and diagnostics, for example
      * {@code "vault secret/app"}.
      *
-     * @return the source description, never {@code null}
+     * @return the source description; from Java, {@code null} names the source by its class
      */
     String name();
 
     /**
      * Reads the values of this source.
      *
-     * @return the keys and values, in the order they should appear; neither keys nor values may be {@code null}
+     * @return the keys and values, in the order they should appear; from Java, a {@code null} map has no keys and
+     *         an entry with a {@code null} key or value is not there
      */
     Map<String, String> load();
 
