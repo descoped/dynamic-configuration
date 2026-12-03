@@ -22,7 +22,7 @@ A release is these things, in this order:
 
 1. **Maven Central**: `io.descoped.config:dynamic-configuration` (one jar), with sources, Javadoc and GPG
    signatures. Signed and uploaded from the owner's machine; CI never publishes to Central.
-2. **The GitHub release** for the tag `v<version>`, for example `v3.1.0`, with the version's section of
+2. **The GitHub release** for the tag `v<version>`, for example `v3.2.0`, with the version's section of
    `CHANGELOG.md` as its notes. The `Release` workflow publishes it once the version is on Central.
 
 The tag is the version with a `v`, from 3.1.0 on. Earlier releases keep their tags: `2.0.0` to `3.0.2` without the
@@ -53,25 +53,27 @@ The tag is the version with a `v`, from 3.1.0 on. Earlier releases keep their ta
 ./mvnw release:prepare
 ```
 
-It asks for the release version (`3.1.0`), the tag (`v3.1.0`) and the next development version.
+It asks for the release version (`3.2.0`), the tag (`v3.2.0`) and the next development version.
 It builds and tests, commits the release version, tags it, commits the next SNAPSHOT and pushes both commits and the
 tag to `master` (a protected `master` needs a bypass for the owner). The tag push runs CI on the tag.
 Then `./mvnw release:clean` removes the files it leaves (`release.properties`, `pom.xml.releaseBackup`).
 
 Without prompts (from a Claude Code session, which cannot answer them):
-`./mvnw -B release:prepare -DreleaseVersion=3.1.0 -DdevelopmentVersion=3.1.1-SNAPSHOT`.
+`./mvnw -B release:prepare -DreleaseVersion=3.2.0 -DdevelopmentVersion=3.2.1-SNAPSHOT`.
 
 ### 2. Sign and upload to Central
 
 ```sh
 java -version
-git clone -q --branch v3.1.0 . "$TMPDIR/dynamic-configuration-v3.1.0"
-cd "$TMPDIR/dynamic-configuration-v3.1.0"
+clone=$(mktemp -d)/dynamic-configuration-v3.2.0
+git clone --quiet --branch v3.2.0 . "$clone"
+cd "$clone"
 ./mvnw -P central,sign,secrets deploy
-cd - && rm -rf "$TMPDIR/dynamic-configuration-v3.1.0"
+cd - && rm -rf "$(dirname "$clone")"
 ```
 
-The tag is built in a temporary clone, not a git worktree: an IDE that has the repository open picks up a worktree.
+A clone in a temporary directory (`mktemp -d`: `$TMPDIR` is unset on most Linux systems), never a git worktree: a
+worktree is registered in this repository and shows up in IntelliJ.
 
 Never `release:perform`: for its forked build it writes the settings, with the Portal token in plain text, to a
 temporary `release-settings*.xml`. A deploy from a clone of the tag does the same work and writes no settings file.
@@ -96,12 +98,12 @@ synced, usually within half an hour (3.1.0: about 15 minutes after Publish).
 ### 4. Publish the GitHub release
 
 ```sh
-gh workflow run release.yml -f version=3.1.0
+gh workflow run release.yml -f version=3.2.0
 gh run watch
 ```
 
 It checks that the version is on Maven Central (and stops if it is not yet: run it again later), takes the section
-`## 3.1.0` of `CHANGELOG.md` at the tag as the notes, and publishes the release `v3.1.0`.
+`## 3.2.0` of `CHANGELOG.md` at the tag as the notes, and publishes the release `v3.2.0`.
 
 Then set the version in the README's install section to the new release, in a pull request.
 
