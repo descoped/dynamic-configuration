@@ -19,9 +19,9 @@
  */
 module io.descoped.dynamic.config {
     requires org.slf4j;
-    // The nullness annotations: read by compilers (transitive, so modules that use this one see them), not needed
-    // at run time (static).
-    requires static transitive org.jspecify;
+    // The nullness annotations: needed only to compile this module. Never transitive: a module that uses this one
+    // would then fail to compile without JSpecify on its module path.
+    requires static org.jspecify;
     // Reads YAML and JSON files when the application adds it (and requires it on the module path); optional.
     requires static org.snakeyaml.engine;
 

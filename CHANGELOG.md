@@ -5,6 +5,17 @@
      anything. Merge the section in a pull request before release:prepare, so the tag holds it. Each section names
      the JDK the release is built on. -->
 
+## 3.1.1
+
+JSpecify is no longer a dependency of yours. Built on JDK 27.0.1 (`openjdk version "27.0.1.0.3"`).
+
+- JSpecify is an optional dependency, and the module `requires static org.jspecify` (no longer `transitive`). In
+  3.1.0 a module that requires `io.descoped.dynamic.config` failed to compile without JSpecify on its module path
+  (`module not found: org.jspecify`). Kotlin still sees the API's nullness: it reads the annotations from the class
+  files, without the jar.
+- Every reference argument the API does not mark `@Nullable` is rejected at once with `NullPointerException`: a
+  `null` converter or default (`get(key, null)`, `getList(key, null)`, ...) used to be returned or failed later.
+
 ## 3.1.0
 
 YAML and JSON configuration files (opt-in), a null-marked API for Kotlin, and robustness against configuration from

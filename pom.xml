@@ -99,12 +99,13 @@
             <artifactId>slf4j-api</artifactId>
             <version>${slf4j.version}</version>
         </dependency>
-        <!-- The nullness annotations (annotations only). In compile scope, so the annotations reach users' compilers;
-             the module requires it `static`, so nothing needs it at run time. -->
+        <!-- The nullness annotations (annotations only). Optional: only this build needs the jar. The annotations' names
+             are in the class files, which Kotlin reads without the jar; javac ignores them. -->
         <dependency>
             <groupId>org.jspecify</groupId>
             <artifactId>jspecify</artifactId>
             <version>${jspecify.version}</version>
+            <optional>true</optional>
         </dependency>
         <!-- Reads YAML and JSON files (YAML 1.2 includes JSON). Optional: an application opts in by adding it, and on the
              module path also `requires org.snakeyaml.engine`; the module requires it `static`. Without it, properties
