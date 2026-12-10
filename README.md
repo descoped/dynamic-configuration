@@ -301,10 +301,10 @@ val server = config.bind("server", Server::class.java)
 ## Snapshots
 
 SNAPSHOTs are published to Descoped's public SNAPSHOT repository, https://maven.descoped.io/, never to Maven Central:
-every change merged to `master` as `X.Y.Z-SNAPSHOT` (the next version, for example `3.2.1-SNAPSHOT`), and a branch on
-request as `X.Y.Z-<branch>-SNAPSHOT`. Depend on `X.Y.Z-SNAPSHOT`, never on a timestamped build: older builds are
-deleted after 14 days, and a branch SNAPSHOT 30 days after its last build. Put the `<repository>` element below in
-your POM's `<repositories>`, or the whole profile in your `~/.m2/settings.xml`:
+every change merged to `master` as `X.Y.Z-SNAPSHOT` (the next version, for example `3.2.1-SNAPSHOT`), from `master`
+only. Depend on `X.Y.Z-SNAPSHOT`, never on a timestamped build: builds older than the newest are deleted after 14 days.
+Put the `<repository>` element below in your POM's `<repositories>`, or the whole profile in your
+`~/.m2/settings.xml`:
 
 ```xml
 <profiles>
@@ -349,11 +349,13 @@ git checkout v3.2.0 && ./mvnw -P central package -DskipTests     # tags before 3
 shasum -a 1 target/*.jar
 ```
 
-Build with the JDK the release's `CHANGELOG.md` section names (its major version is `Build-Jdk-Spec` in the
-released jar's `META-INF/MANIFEST.MF`), then compare with the `.sha1` files next to each jar on `repo1.maven.org`.
+Build with the JDK the release was built on: JDK 27 from 3.2.1 on (the `Release` workflow's run names the exact
+one), and for earlier releases the JDK their `CHANGELOG.md` section names (its major version is `Build-Jdk-Spec` in
+the released jar's `META-INF/MANIFEST.MF`). Then compare with the `.sha1` files next to each jar on
+`repo1.maven.org`.
 The `.asc` signatures cannot be reproduced; check them with `gpg --verify`. Releases before 3.0.1 were not built
 reproducibly.
 
 CI builds and tests every pull request on JDK 17, the baseline, in one job; every merge to `master` also runs coverage
-and SonarCloud and publishes a SNAPSHOT to maven.descoped.io. Releases are published to Maven Central by hand:
-[docs/releasing.md](docs/releasing.md). What changed in each release: [CHANGELOG.md](CHANGELOG.md).
+and SonarCloud and publishes a SNAPSHOT to maven.descoped.io. Releases are signed and published to Maven Central by
+the `Release` workflow: [docs/releasing.md](docs/releasing.md). What changed in each release: [CHANGELOG.md](CHANGELOG.md).

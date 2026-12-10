@@ -2,8 +2,9 @@
 
 <!-- One section per release, newest first, headed `## <version>` exactly (release.yml finds the notes by it and
      stops if the section is missing). Write it for users: what changed for them, and whether they need to do
-     anything. Merge the section in a pull request before release:prepare, so the tag holds it. Each section names
-     the JDK the release is built on. Links are absolute
+     anything. Merge the section in a pull request before release:prepare, so the tag holds it. Releases up to 3.2.0
+     name the JDK they were built on; from 3.2.1 on the Release workflow builds on JDK 27 and its run names the exact
+     one. Links are absolute
      (https://github.com/descoped/dynamic-configuration/blob/master/...): the section becomes the release page, where a
      relative link does not resolve. -->
 
