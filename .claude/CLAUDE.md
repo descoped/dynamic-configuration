@@ -52,8 +52,9 @@ configuration library for Java services. Owned by Descoped; designed here, after
   escapes fail, never replaced silently). A default covers a missing value, never a malformed one.
 - `DynamicConfiguration` is sealed; its only implementation is the package-private `Snapshot` in the same package
   (a sealed type on the class path requires its permitted subclasses in the same package).
-- **Publishing.** Releases only by the owner, to Maven Central; SNAPSHOTs only from CI to maven.descoped.io. Never
-  add `<distributionManagement>`, and no AWS account ID or CodeArtifact endpoint in any public file (POM, workflow,
+- **Publishing.** Releases only on the owner's word ("release X.Y.Z" approves every step), to Maven Central, by the
+  `Release` workflow; SNAPSHOTs only from CI to maven.descoped.io, from `master` only. Never add
+  `<distributionManagement>`, and no AWS account ID or CodeArtifact endpoint in any public file (POM, workflow,
   deployed POM, CI log). How: [releasing](../docs/releasing.md).
 
 ## Commands
@@ -64,7 +65,7 @@ configuration library for Java services. Owned by Descoped; designed here, after
 src/it/consumer/run.sh              # after package: a separate named module uses the jar, module and class path
 ./mvnw verify -P coverage           # JaCoCo report in target/site/jacoco
 ./mvnw install                      # the current SNAPSHOT into ~/.m2 for local consumers
-gh workflow run ci.yml --ref <branch>  # publishes X.Y.Z-<branch>-SNAPSHOT to maven.descoped.io
+gh workflow run ci.yml --ref master # publishes master's X.Y.Z-SNAPSHOT to maven.descoped.io (after a release)
 ```
 
 Always `./mvnw`, never a system `mvn`, so every build uses the same Maven.
@@ -77,10 +78,6 @@ Always `./mvnw`, never a system `mvn`, so every build uses the same Maven.
 1. Download `apache-maven-<version>-bin.zip` and check it against Apache's `.sha512` from downloads.apache.org.
 2. Put its SHA-256 (`shasum -a 256`) in `distributionSha256Sum`.
 3. `./mvnw -v` must print the new version.
-
-`.mvn/maven.config` passes `-Dmaven.repository.credentialScope=id` to every build (CI, by hand, the release
-checkout). Maven 3.10 binds a server's credentials to the hosts it knows for that id, and `central` is also Maven
-Central's id; without the flag no token reaches `central.sonatype.com` and a deploy fails with 401.
 
 ## Reproducible builds
 
