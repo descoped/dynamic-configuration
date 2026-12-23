@@ -4,10 +4,10 @@ name: Wrapper checksum
 # its distributionSha256Sum. When the fetch fails it keeps the old checksum without a word, and the wrapper then
 # refuses the download. On Renovate's pull requests this job sets distributionSha256Sum to the SHA-256 of the zip the
 # distributionUrl names, checked against Apache's .sha512 first, and runs CI on its commit with workflow_dispatch:
-# under the approval policy first_time_contributors, GitHub holds the pull_request runs of a GITHUB_TOKEN push
-# for approval ("action_required"), and they are not
-# needed. Renovate ignores the commit's author (gitIgnoredAuthors), so it still rebases the branch. The
-# pull_request CI run on Renovate's own commit then fails, as expected; the run on this job's commit is the gate.
+# under the approval policy first_time_contributors, GitHub holds the pull_request runs of a GITHUB_TOKEN push for
+# approval ("action_required"), and they are not needed. Renovate ignores the commit's author (gitIgnoredAuthors), so
+# it still rebases the branch. The pull_request CI run on Renovate's own commit then fails, as expected; the run on
+# this job's commit is the gate.
 on:
   pull_request:
     branches: [master]
