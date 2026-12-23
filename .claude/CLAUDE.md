@@ -73,7 +73,9 @@ Always `./mvnw`, never a system `mvn`, so every build uses the same Maven.
 ## Maven Wrapper
 
 `.mvn/wrapper/maven-wrapper.properties` pins Maven (script-only wrapper, no jar in the repository) and its
-`distributionSha256Sum`. When Maven is bumped (Renovate opens the PR but does not update the checksum):
+`distributionSha256Sum`. Renovate updates both when Maven is bumped, but keeps the old checksum when it cannot fetch
+the new zip; the `Wrapper checksum` workflow (`wrapper-checksum.yml`) then sets it on Renovate's branch and runs CI.
+By hand (a bump not from Renovate, or the workflow failed):
 
 1. Download `apache-maven-<version>-bin.zip` and check it against Apache's `.sha512` from downloads.apache.org.
 2. Put its SHA-256 (`shasum -a 256`) in `distributionSha256Sum`.

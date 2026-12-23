@@ -4,6 +4,9 @@
     "config:recommended",
     ":dependencyDashboard"
   ],
+  "gitIgnoredAuthors": [
+    "41898282+github-actions[bot]@users.noreply.github.com"
+  ],
   "packageRules": [
     {
       "description": "Always the latest stable version; CI on the JDK 17 baseline is the gate",
@@ -14,15 +17,12 @@
       "automerge": true
     },
     {
-      "description": "Renovate updates the Maven version in the wrapper but not distributionSha256Sum",
+      "description": "Renovate keeps the old distributionSha256Sum when it cannot fetch the new zip; the Wrapper checksum workflow then sets it",
       "matchManagers": [
         "maven-wrapper"
       ],
       "labels": [
         "maven-wrapper"
-      ],
-      "prBodyNotes": [
-        "Update `distributionSha256Sum` in `.mvn/wrapper/maven-wrapper.properties` to the SHA-256 of the new `apache-maven-<version>-bin.zip` (check the zip against Apache's `.sha512` first; see `.claude/CLAUDE.md`, Maven Wrapper). Without it the wrapper refuses the download."
       ]
     },
     {
